@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "brob"
+version = "0.2.0"
+description = "Synthetic Data Generation for Self-Balancing Differential Robots"
+requires-python = ">=3.10"
+authors = [{ name = "Alisher" }]
+license = { file = "LICENSE" }
+
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "pandas>=2.0",
+    "matplotlib>=3.7",
+    "scikit-learn>=1.3",
+    "tqdm>=4.65",
+    "pyyaml>=6.0",
+    "opencv-python>=4.8",
+    "tensorboard>=2.14",
+    "open3d>=0.18",
+    # torch is installed separately so the user controls the cuda wheel variant.
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "ruff>=0.1",
+    "isort>=5.12",
+    "ipykernel>=6.25",
+]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-q --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["notebooks", "ros_ws", "data", "runs", "results"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]  # let formatters handle line length
+
+[tool.isort]
+profile = "black"
+line_length = 100

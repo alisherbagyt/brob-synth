@@ -1,0 +1,61 @@
+# Data and outputs (heavy, regeneratable). Anchored to repo root so they
+# don't accidentally exclude src/brob/data/, which is source code.
+/data/
+/runs/
+/results/
+/synthetic/
+
+# Model checkpoints
+*.pth
+*.pt
+*.ckpt
+
+# Python build / cache
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# ROS workspace artifacts
+ros_ws/build/
+ros_ws/install/
+ros_ws/log/
+
+# Editors / IDEs
+.vscode/
+.idea/
+
+# Environments
+.venv/
+venv/
+
+# OS / misc
+.DS_Store
+Thumbs.db
+
+# Tooling / agents (local-only, not for the repo)
+.claude/
+.claude-flow/
+.mcp.json
+CLAUDE.md
+
+# ROS bag files
+*.bag
+
+# Logs
+*.log
+
+# Coverage / pytest
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Editor swap files
+*.swp
+*~

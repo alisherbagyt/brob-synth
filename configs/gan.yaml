@@ -1,0 +1,14 @@
+# configs/gan.yaml
+batch_size: 8
+latent_dim: 128
+cond_dim: 3
+lr_G: 0.0001
+lr_C: 0.0001
+n_critic: 5
+gp_weight: 10.0
+recon_weight: 50.0
+kl_weight: 0.1
+total_iters: 30000
+sample_every: 500
+ckpt_every: 2000
+log_dir: "runs/gan"
