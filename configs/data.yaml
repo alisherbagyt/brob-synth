@@ -1,0 +1,34 @@
+H: 64
+W: 1024
+fov_up_deg: 16.0
+fov_down_deg: -16.0
+max_range: 50.0
+min_range: 0.1
+pose_dt: 0.1
+velocity_smoothing:
+  enabled: true
+  window: 5
+  polyorder: 2
+trajectories:
+- env: downtown
+  traj: p1000
+  split_role: train_pool
+- env: downtown
+  traj: p1001
+  split_role: train_pool
+- env: modularneighborhood
+  traj: p1000
+  split_role: tier2_unseen_env
+- env: modularneighborhood
+  traj: p1001
+  split_role: tier2_unseen_env
+audit:
+  a1_frame_count_tolerance: 5
+  a2_pitch_lo_percentile: 1.0
+  a2_pitch_hi_percentile: 99.0
+  a2_fov_round_outward_deg: 1.0
+  a2_sample_clouds: 200
+  a5_retention_min: 0.95
+  a5_sample_clouds: 100
+  a6_smoothing_min_drop: 0.0
+  a7_timestamp_max_mismatch_frames: 1

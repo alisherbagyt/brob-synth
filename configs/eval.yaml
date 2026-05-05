@@ -1,0 +1,66 @@
+n_bins_vx: 12
+n_bins_omega: 12
+vx_min: -1.0
+vx_max: 4.0
+omega_min: -1.5
+omega_max: 1.5
+edge_case_region:
+  vx_min: 2.0
+  abs_omega_min: 0.4
+b_rare_bin_ids:
+- 14
+- 15
+- 16
+- 21
+- 27
+- 29
+- 30
+- 31
+- 32
+- 38
+- 40
+- 43
+- 45
+- 50
+- 52
+- 56
+- 57
+- 63
+- 64
+- 67
+- 68
+- 75
+- 76
+- 80
+- 87
+- 92
+- 99
+- 100
+- 104
+- 111
+- 115
+- 116
+- 123
+- 128
+- 135
+mmd:
+  n_samples: 1000
+  bandwidths:
+  - 0.5
+  - 1.0
+  - 2.0
+  - 4.0
+  - 8.0
+  bootstrap_iters: 200
+episodes:
+  n_per_seed: 30
+  seeds:
+  - 0
+  - 1
+  - 2
+  policies:
+  - real
+  - synth
+  - real_plus_synth
+  episode_max_seconds: 60
+  success_min_alive_seconds: 30

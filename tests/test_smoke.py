@@ -39,6 +39,7 @@ def test_projection_smoke():
     rng = np.random.default_rng(0)
     pts = rng.normal(size=(2000, 3)).astype(np.float32) * 5.0
     img = project_to_range_image(pts)
-    assert img.shape == (64, 512), f"v1 expected shape; will be 64x1024 after Phase 1; got {img.shape}"
+    # Phase-1 locks the default grid at 64 x 1024 (MASTER_PLAN section 4.2).
+    assert img.shape == (64, 1024), f"expected Phase-1 default shape, got {img.shape}"
     back = back_project(img)
     assert back.ndim == 2 and back.shape[1] == 3
