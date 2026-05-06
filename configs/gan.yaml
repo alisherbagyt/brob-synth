@@ -1,14 +1,48 @@
-# configs/gan.yaml
+# configs/gan.yaml -- Phase-3 (MASTER_PLAN section 9).
+#
+# Locked-decision overrides D3 (cond_dim=2), D7 (no warm-start from v1 ckpt),
+# and D8 (validation MMD as a first-class hook).  These keys are read by
+# scripts/04_train_gan.py and the GANTrainer in src/brob/train/train_gan.py.
+
 batch_size: 8
 latent_dim: 128
-cond_dim: 3
+cond_dim: 2                 # D3: drop height; (vx, omega) only.
+
+# Optimisers (Adam(0.5, 0.9))
 lr_G: 0.0001
 lr_C: 0.0001
+
+# WGAN-GP knobs
 n_critic: 5
 gp_weight: 10.0
+
+# Generator loss weights
 recon_weight: 50.0
 kl_weight: 0.1
+kl_warmup_steps: 5000        # MASTER_PLAN section 9.2.
+diversity_weight: 0.05       # MASTER_PLAN section 9.2: β_div = 0.05.
+diversity_n_z: 4             # # of z draws when computing the diversity term.
+
+# Schedule
 total_iters: 30000
+log_every: 50
 sample_every: 500
 ckpt_every: 2000
-log_dir: "runs/gan"
+
+# Validation hooks (MASTER_PLAN section 9.3)
+val_every: 1000
+val_frames: 256
+
+# Posterior- and mode-collapse monitors (MASTER_PLAN section 9.3)
+kl_collapse_threshold: 0.1
+kl_collapse_consecutive: 3
+mode_collapse_min_ratio: 0.01
+mode_collapse_n_z: 16
+
+# IO
+log_dir: "runs/gan_seed0"
+seed: 0
+
+# AMP
+amp: true
+num_workers: 2

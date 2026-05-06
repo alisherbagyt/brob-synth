@@ -44,6 +44,7 @@ Thumbs.db
 .claude-flow/
 .mcp.json
 CLAUDE.md
+.swarm/
 
 # ROS bag files
 *.bag
@@ -59,3 +60,7 @@ htmlcov/
 # Editor swap files
 *.swp
 *~
+
+# Markdown docs (keep README.md only)
+*.md
+!README.md

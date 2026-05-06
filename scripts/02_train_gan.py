@@ -1,40 +1,24 @@
-import yaml
-import torch
-from torch.utils.data import DataLoader
-from brob.data.dataset import RangeImageDataset
-from brob.train.train_gan import GANTrainer
+"""Deprecated. The Phase-3 trainer driver lives in scripts/04_train_gan.py.
 
+This v1 script trained a GAN on the broken 12%-retention range images and is
+kept here only as a compatibility shim so old shell aliases don't fail
+silently. It now redirects to the new entry point.
 
-def main():
-    # 1. Load config
-    with open("configs/gan.yaml", "r") as f:
-        config = yaml.safe_load(f)
+MASTER_PLAN section 9 / decision D7 mandates retraining from scratch on the
+Phase-2 corrected data, with a different config schema (cond_dim=2, KL warmup,
+diversity loss, validation MMD).  Use scripts/04_train_gan.py instead.
+"""
 
-    print(f"--- Starting GAN Training ---")
-    print(f"Device: {'cuda' if torch.cuda.is_available() else 'cpu'}")
+from __future__ import annotations
 
-    # 2. Setup Data
-    # Point this to the manifest generated in Day 1
-    manifest_path = "data/processed/manifest.csv"
-    dataset = RangeImageDataset(manifest_path, normalize=True)
-
-    dataloader = DataLoader(
-        dataset,
-        batch_size=config['batch_size'],
-        shuffle=True,
-        num_workers=4,
-        pin_memory=True,
-        drop_last=True
-    )
-
-    print(f"Dataset Size: {len(dataset)} frames")
-    print(f"Batch Size: {config['batch_size']}")
-
-    # 3. Train
-    trainer = GANTrainer(dataloader, config)
-    trainer.train()
-    print("--- Training Complete ---")
-
+import os
+import sys
 
 if __name__ == "__main__":
-    main()
+    here = os.path.dirname(os.path.abspath(__file__))
+    new_script = os.path.join(here, "04_train_gan.py")
+    print("scripts/02_train_gan.py is deprecated.")
+    print(f"redirecting to {new_script}")
+    print("(MASTER_PLAN section 9 / D7)")
+    args = sys.argv[1:]
+    os.execv(sys.executable, [sys.executable, new_script, *args])
