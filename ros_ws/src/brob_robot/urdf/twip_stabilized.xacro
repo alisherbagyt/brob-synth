@@ -1,0 +1,63 @@
+<?xml version="1.0"?>
+<!--
+  Phase-6 (MASTER_PLAN section 12.2) VIRTUAL-STABILIZER TWIP variant.
+
+  This is the PRIMARY robot for the diploma's headline Tier-3 episodes
+  (MASTER_PLAN D5=B). It uses a "planar move" style suspension that softly
+  clamps the body pitch around 0 rad: a fixed-but-tunable joint to a virtual
+  base that carries the wheels, so the robot drives like a pure differential-
+  drive while keeping the LiDAR mast upright.
+
+  Implementation: the body is rigidly attached to a vertical mast that rides
+  a continuous joint above the wheel axle, but with a STIFF damper. Practically
+  this is realised by replacing the dynamic body with a fixed-pitch link
+  (no pitching DOF) — the cleanest Gazebo trick that always works in classic
+  is to use the standard libgazebo_ros_planar_move plugin which directly
+  consumes /cmd_vel and applies a planar twist to base_link, ignoring physics.
+
+  We emit a separate plugin block here so the user can switch URDFs without
+  changing any topic names.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="brob_twip_stabilized">
+
+  <!-- Relative include works both during testing (xacro <path> from anywhere)
+       and after colcon-install (the install step copies common.xacro alongside). -->
+  <xacro:include filename="common.xacro"/>
+
+  <!-- Planar-move plugin: directly drives base_link in (vx, omega) WITHOUT
+       integrating wheel torque physics.  The wheels still spin (kinematically)
+       so the visual is correct and joint_states still publishes them, but the
+       robot will not fall over. -->
+  <gazebo>
+    <plugin name="planar_move" filename="libgazebo_ros_planar_move.so">
+      <ros>
+        <namespace>/</namespace>
+      </ros>
+      <update_rate>50</update_rate>
+      <publish_rate>50</publish_rate>
+      <publish_odom>true</publish_odom>
+      <publish_odom_tf>true</publish_odom_tf>
+      <covariance_x>0.0001</covariance_x>
+      <covariance_y>0.0001</covariance_y>
+      <covariance_yaw>0.001</covariance_yaw>
+      <command_topic>cmd_vel</command_topic>
+      <odometry_topic>odom</odometry_topic>
+      <odometry_frame>odom</odometry_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+    </plugin>
+  </gazebo>
+
+  <!-- Joint-state publisher to keep RViz happy with a populated /joint_states. -->
+  <gazebo>
+    <plugin name="joint_state_publisher" filename="libgazebo_ros_joint_state_publisher.so">
+      <ros>
+        <namespace>/</namespace>
+        <remapping>~/out:=joint_states</remapping>
+      </ros>
+      <update_rate>50</update_rate>
+      <joint_name>left_wheel_joint</joint_name>
+      <joint_name>right_wheel_joint</joint_name>
+    </plugin>
+  </gazebo>
+
+</robot>

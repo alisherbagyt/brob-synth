@@ -1,0 +1,12 @@
+# Phase-6 (MASTER_PLAN section 12.5) ROS-policy node parameters.
+# Override per-launch via `--ros-args -p ckpt_path:=...`.
+policy_node:
+  ros__parameters:
+    ckpt_path: ""              # required; e.g. runs/policy_real_plus_synth_seed0/best.pth
+    arch: "small_cnn"
+    device: "auto"             # auto|cpu|cuda
+    max_vx: 3.0
+    max_omega: 1.5
+    scan_topic: "scan"
+    cmd_vel_topic: "cmd_vel"
+    publish_zero_until_first_scan: true

@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>brob_policy</name>
+  <version>0.1.0</version>
+  <description>
+    Phase-6 (MASTER_PLAN section 12.5) ROS 2 wrapper for the steering policy.
+    Subscribes to /scan (sensor_msgs/PointCloud2) at 10 Hz, projects each cloud
+    to the (1, 64, 1024) range image used in training (FOV from
+    configs/data.yaml), runs a Phase-5 policy checkpoint, and publishes
+    /policy/cmd_vel (geometry_msgs/Twist). The numeric implementation is
+    re-used from src/brob/ros/policy_node.py so a single source of truth keeps
+    train-vs-deploy preprocessing byte-exact.
+  </description>
+  <maintainer email="alisherbagit17@gmail.com">Alisher</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_python</buildtool_depend>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>sensor_msgs_py</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

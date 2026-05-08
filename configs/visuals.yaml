@@ -1,0 +1,14 @@
+theme: light
+export_dpi: 300
+figure_layout: double
+range_panels:
+  n_panels: 6
+  zoom: false
+pointclouds:
+  width: 1280
+  height: 720
+  point_size: 2.0
+animations:
+  n_frames: 120
+  fps: 30
+

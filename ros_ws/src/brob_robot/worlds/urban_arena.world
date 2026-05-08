@@ -1,0 +1,173 @@
+<?xml version="1.0" ?>
+<!--
+  Phase-6 (MASTER_PLAN section 12.4) urban-like Gazebo arena.
+
+  20 m x 20 m floor, perimeter walls 0.3 m thick x 1.0 m tall, 8 box buildings
+  (1 m x 2 m x 3 m) and 6 cylinder posts (r=0.3 m, h=2 m), arranged to mimic a
+  city block. Spawn poses for the episode driver are stored in
+  config/spawn_poses.yaml and the launch file picks one per episode.
+
+  Lighting + physics intentionally close to the gazebo_ros empty world to keep
+  the headless server fast.
+-->
+<sdf version="1.6">
+  <world name="urban_arena">
+
+    <!-- ====================================================== -->
+    <!-- Physics                                                  -->
+    <!-- ====================================================== -->
+    <physics type="ode">
+      <real_time_update_rate>1000</real_time_update_rate>
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <ode>
+        <solver>
+          <type>quick</type>
+          <iters>50</iters>
+          <sor>1.3</sor>
+        </solver>
+        <constraints>
+          <cfm>0.0001</cfm>
+          <erp>0.2</erp>
+          <contact_max_correcting_vel>100.0</contact_max_correcting_vel>
+          <contact_surface_layer>0.0001</contact_surface_layer>
+        </constraints>
+      </ode>
+    </physics>
+
+    <!-- ====================================================== -->
+    <!-- Sky + sun                                                -->
+    <!-- ====================================================== -->
+    <include><uri>model://sun</uri></include>
+    <scene>
+      <ambient>0.40 0.40 0.45 1.0</ambient>
+      <background>0.55 0.65 0.80 1.0</background>
+      <shadows>true</shadows>
+    </scene>
+
+    <!-- ====================================================== -->
+    <!-- Floor                                                    -->
+    <!-- ====================================================== -->
+    <model name="floor">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="floor_link">
+        <collision name="floor_col">
+          <geometry><box><size>20 20 0.02</size></box></geometry>
+          <surface><friction><ode><mu>0.9</mu><mu2>0.9</mu2></ode></friction></surface>
+        </collision>
+        <visual name="floor_vis">
+          <geometry><box><size>20 20 0.02</size></box></geometry>
+          <material><ambient>0.18 0.18 0.20 1</ambient><diffuse>0.22 0.22 0.24 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ====================================================== -->
+    <!-- Perimeter walls (4)                                      -->
+    <!-- ====================================================== -->
+    <model name="wall_north">
+      <static>true</static>
+      <pose>0 10 0.5 0 0 0</pose>
+      <link name="wall">
+        <collision name="c"><geometry><box><size>20.6 0.3 1.0</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>20.6 0.3 1.0</size></box></geometry>
+          <material><ambient>0.6 0.6 0.6 1</ambient><diffuse>0.7 0.7 0.7 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_south">
+      <static>true</static>
+      <pose>0 -10 0.5 0 0 0</pose>
+      <link name="wall">
+        <collision name="c"><geometry><box><size>20.6 0.3 1.0</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>20.6 0.3 1.0</size></box></geometry>
+          <material><ambient>0.6 0.6 0.6 1</ambient><diffuse>0.7 0.7 0.7 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_east">
+      <static>true</static>
+      <pose>10 0 0.5 0 0 0</pose>
+      <link name="wall">
+        <collision name="c"><geometry><box><size>0.3 20.6 1.0</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.3 20.6 1.0</size></box></geometry>
+          <material><ambient>0.6 0.6 0.6 1</ambient><diffuse>0.7 0.7 0.7 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_west">
+      <static>true</static>
+      <pose>-10 0 0.5 0 0 0</pose>
+      <link name="wall">
+        <collision name="c"><geometry><box><size>0.3 20.6 1.0</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.3 20.6 1.0</size></box></geometry>
+          <material><ambient>0.6 0.6 0.6 1</ambient><diffuse>0.7 0.7 0.7 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- ====================================================== -->
+    <!-- 8 box "buildings" (1 m x 2 m x 3 m)                      -->
+    <!-- Spread on a 2x4 grid offset from origin to leave the     -->
+    <!-- centre clear for spawning + initial driving.             -->
+    <!-- ====================================================== -->
+    <model name="bld_1"><static>true</static><pose>-7  -6  1.5 0 0  0.20</pose>
+      <link name="b"><collision name="c"><geometry><box><size>1 2 3</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>1 2 3</size></box></geometry>
+          <material><ambient>0.45 0.40 0.35 1</ambient><diffuse>0.55 0.50 0.45 1</diffuse></material></visual></link></model>
+    <model name="bld_2"><static>true</static><pose>-3  -7  1.5 0 0 -0.10</pose>
+      <link name="b"><collision name="c"><geometry><box><size>1 2 3</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>1 2 3</size></box></geometry>
+          <material><ambient>0.40 0.40 0.50 1</ambient><diffuse>0.50 0.50 0.60 1</diffuse></material></visual></link></model>
+    <model name="bld_3"><static>true</static><pose> 3  -6  1.5 0 0  0.05</pose>
+      <link name="b"><collision name="c"><geometry><box><size>1 2 3</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>1 2 3</size></box></geometry>
+          <material><ambient>0.35 0.45 0.35 1</ambient><diffuse>0.45 0.55 0.45 1</diffuse></material></visual></link></model>
+    <model name="bld_4"><static>true</static><pose> 7  -7  1.5 0 0 -0.30</pose>
+      <link name="b"><collision name="c"><geometry><box><size>1 2 3</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>1 2 3</size></box></geometry>
+          <material><ambient>0.50 0.45 0.30 1</ambient><diffuse>0.60 0.55 0.40 1</diffuse></material></visual></link></model>
+    <model name="bld_5"><static>true</static><pose>-7   6  1.5 0 0  0.10</pose>
+      <link name="b"><collision name="c"><geometry><box><size>1 2 3</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>1 2 3</size></box></geometry>
+          <material><ambient>0.40 0.35 0.30 1</ambient><diffuse>0.50 0.45 0.40 1</diffuse></material></visual></link></model>
+    <model name="bld_6"><static>true</static><pose>-3   7  1.5 0 0  0.25</pose>
+      <link name="b"><collision name="c"><geometry><box><size>1 2 3</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>1 2 3</size></box></geometry>
+          <material><ambient>0.45 0.45 0.45 1</ambient><diffuse>0.55 0.55 0.55 1</diffuse></material></visual></link></model>
+    <model name="bld_7"><static>true</static><pose> 3   7  1.5 0 0 -0.20</pose>
+      <link name="b"><collision name="c"><geometry><box><size>1 2 3</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>1 2 3</size></box></geometry>
+          <material><ambient>0.30 0.40 0.45 1</ambient><diffuse>0.40 0.50 0.55 1</diffuse></material></visual></link></model>
+    <model name="bld_8"><static>true</static><pose> 7   6  1.5 0 0  0.00</pose>
+      <link name="b"><collision name="c"><geometry><box><size>1 2 3</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>1 2 3</size></box></geometry>
+          <material><ambient>0.35 0.30 0.30 1</ambient><diffuse>0.45 0.40 0.40 1</diffuse></material></visual></link></model>
+
+    <!-- ====================================================== -->
+    <!-- 6 cylinder "posts" (r = 0.30 m, h = 2 m)                 -->
+    <!-- ====================================================== -->
+    <model name="post_1"><static>true</static><pose>-5   0 1.0 0 0 0</pose>
+      <link name="p"><collision name="c"><geometry><cylinder><radius>0.30</radius><length>2.0</length></cylinder></geometry></collision>
+        <visual name="v"><geometry><cylinder><radius>0.30</radius><length>2.0</length></cylinder></geometry>
+          <material><ambient>0.25 0.25 0.25 1</ambient><diffuse>0.35 0.35 0.35 1</diffuse></material></visual></link></model>
+    <model name="post_2"><static>true</static><pose> 5   0 1.0 0 0 0</pose>
+      <link name="p"><collision name="c"><geometry><cylinder><radius>0.30</radius><length>2.0</length></cylinder></geometry></collision>
+        <visual name="v"><geometry><cylinder><radius>0.30</radius><length>2.0</length></cylinder></geometry>
+          <material><ambient>0.25 0.25 0.25 1</ambient><diffuse>0.35 0.35 0.35 1</diffuse></material></visual></link></model>
+    <model name="post_3"><static>true</static><pose> 0  -3 1.0 0 0 0</pose>
+      <link name="p"><collision name="c"><geometry><cylinder><radius>0.30</radius><length>2.0</length></cylinder></geometry></collision>
+        <visual name="v"><geometry><cylinder><radius>0.30</radius><length>2.0</length></cylinder></geometry>
+          <material><ambient>0.25 0.25 0.25 1</ambient><diffuse>0.35 0.35 0.35 1</diffuse></material></visual></link></model>
+    <model name="post_4"><static>true</static><pose> 0   3 1.0 0 0 0</pose>
+      <link name="p"><collision name="c"><geometry><cylinder><radius>0.30</radius><length>2.0</length></cylinder></geometry></collision>
+        <visual name="v"><geometry><cylinder><radius>0.30</radius><length>2.0</length></cylinder></geometry>
+          <material><ambient>0.25 0.25 0.25 1</ambient><diffuse>0.35 0.35 0.35 1</diffuse></material></visual></link></model>
+    <model name="post_5"><static>true</static><pose>-2.5 -1.5 1.0 0 0 0</pose>
+      <link name="p"><collision name="c"><geometry><cylinder><radius>0.30</radius><length>2.0</length></cylinder></geometry></collision>
+        <visual name="v"><geometry><cylinder><radius>0.30</radius><length>2.0</length></cylinder></geometry>
+          <material><ambient>0.25 0.25 0.25 1</ambient><diffuse>0.35 0.35 0.35 1</diffuse></material></visual></link></model>
+    <model name="post_6"><static>true</static><pose> 2.5  1.5 1.0 0 0 0</pose>
+      <link name="p"><collision name="c"><geometry><cylinder><radius>0.30</radius><length>2.0</length></cylinder></geometry></collision>
+        <visual name="v"><geometry><cylinder><radius>0.30</radius><length>2.0</length></cylinder></geometry>
+          <material><ambient>0.25 0.25 0.25 1</ambient><diffuse>0.35 0.35 0.35 1</diffuse></material></visual></link></model>
+
+  </world>
+</sdf>

@@ -61,6 +61,12 @@ htmlcov/
 *.swp
 *~
 
-# Markdown docs (keep README.md only)
+# Markdown docs (keep README.md only).  Phase guides + master plan are
+# explicitly whitelisted so the diploma documentation lives in the repo.
 *.md
 !README.md
+!MASTER_PLAN.md
+!PHASE3_GUIDE.md
+!PHASE4_GUIDE.md
+!PHASE5_GUIDE.md
+!PHASE6_GUIDE.md

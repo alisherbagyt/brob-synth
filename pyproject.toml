@@ -21,6 +21,8 @@ dependencies = [
     "opencv-python>=4.8",
     "tensorboard>=2.14",
     "open3d>=0.18",
+    "imageio>=2.31",
+    "imageio-ffmpeg>=0.4.9",
     # torch is installed separately so the user controls the cuda wheel variant.
 ]
 

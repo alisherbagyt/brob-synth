@@ -1,0 +1,45 @@
+# Phase-6 (MASTER_PLAN section 12.3) cascaded-PID gains for the
+# full-physics TWIP balance node.  Tuned against twip.xacro geometry only;
+# the result-bearing experiments use twip_stabilized.xacro and IGNORE this
+# file.  Values are conservative starting points -- the user can iterate
+# in WSL with `ros2 param set /balance_node ...`.
+#
+# Cascade structure:
+#     outer (vx_err -> pitch_setpoint):   PID
+#     inner (pitch_err -> wheel_torque):  PID
+#     yaw   (omega_err -> torque_diff):   PI
+#
+# Sign conventions (read by brob_control.balance_node):
+#     pitch positive    -> body tilting forward (rotation about +Y, top falls in +X)
+#     positive vx_err   -> pitch_setpoint positive (lean forward to accelerate)
+#     pitch above setpoint -> wheel_torque positive (drive wheels forward
+#         to catch the body)
+#     positive omega_err-> robot turning too slowly counter-clockwise
+#         -> left torque -, right torque + (i.e. torque_diff positive)
+balance_node:
+  ros__parameters:
+    rate_hz: 100.0
+    pitch_offset_rad: 0.0          # IMU bias offset
+    pitch_safety_limit_rad: 0.50   # ~ 28 deg.  Outside this, output goes to 0.
+    max_wheel_torque_nm: 5.0       # matches URDF effort limit
+
+    outer:
+      kp: 0.20
+      ki: 0.05
+      kd: 0.00
+      i_clamp: 1.0
+      out_clamp: 0.30              # max desired pitch (rad) ~ 17 deg
+
+    inner:
+      kp: 12.0
+      ki: 0.10
+      kd: 1.50
+      i_clamp: 1.0
+      out_clamp: 5.0               # Nm
+
+    yaw:
+      kp: 0.50
+      ki: 0.05
+      kd: 0.00
+      i_clamp: 0.5
+      out_clamp: 2.5               # half of total torque budget

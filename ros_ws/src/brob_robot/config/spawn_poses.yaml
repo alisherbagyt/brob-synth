@@ -1,0 +1,39 @@
+# Phase-6 (MASTER_PLAN section 13.1) deterministic spawn poses for the
+# Tier-3 episode driver.  30 poses; episode i picks pose i % 30 (the
+# random seed picks the index permutation -- see scripts/08_eval_gazebo.sh
+# in Phase 7).
+#
+# Coordinates are XY (m) with a yaw (rad).  All poses sit inside the open
+# central region of urban_arena.world (the 8 buildings ring the perimeter
+# of the spawn area, see worlds/urban_arena.world).
+spawn_poses:
+  - { name: pose_00, x:  0.0, y:  0.0, yaw:  0.000 }
+  - { name: pose_01, x:  1.5, y:  0.0, yaw:  1.571 }
+  - { name: pose_02, x: -1.5, y:  0.0, yaw: -1.571 }
+  - { name: pose_03, x:  0.0, y:  1.5, yaw:  3.141 }
+  - { name: pose_04, x:  0.0, y: -1.5, yaw:  0.000 }
+  - { name: pose_05, x:  1.0, y:  1.0, yaw:  0.785 }
+  - { name: pose_06, x: -1.0, y:  1.0, yaw:  2.356 }
+  - { name: pose_07, x:  1.0, y: -1.0, yaw: -0.785 }
+  - { name: pose_08, x: -1.0, y: -1.0, yaw: -2.356 }
+  - { name: pose_09, x:  2.0, y:  2.0, yaw:  0.000 }
+  - { name: pose_10, x: -2.0, y:  2.0, yaw:  1.571 }
+  - { name: pose_11, x:  2.0, y: -2.0, yaw: -1.571 }
+  - { name: pose_12, x: -2.0, y: -2.0, yaw:  3.141 }
+  - { name: pose_13, x:  0.5, y:  2.5, yaw:  0.500 }
+  - { name: pose_14, x: -0.5, y:  2.5, yaw: -0.500 }
+  - { name: pose_15, x:  0.5, y: -2.5, yaw:  2.700 }
+  - { name: pose_16, x: -0.5, y: -2.5, yaw: -2.700 }
+  - { name: pose_17, x:  3.0, y:  0.0, yaw:  3.141 }
+  - { name: pose_18, x: -3.0, y:  0.0, yaw:  0.000 }
+  - { name: pose_19, x:  0.0, y:  4.0, yaw: -1.571 }
+  - { name: pose_20, x:  0.0, y: -4.0, yaw:  1.571 }
+  - { name: pose_21, x:  4.0, y:  4.0, yaw:  3.141 }
+  - { name: pose_22, x: -4.0, y:  4.0, yaw:  0.000 }
+  - { name: pose_23, x:  4.0, y: -4.0, yaw:  1.571 }
+  - { name: pose_24, x: -4.0, y: -4.0, yaw: -1.571 }
+  - { name: pose_25, x:  1.0, y:  3.0, yaw:  2.094 }
+  - { name: pose_26, x: -1.0, y: -3.0, yaw: -2.094 }
+  - { name: pose_27, x:  3.0, y:  1.0, yaw:  1.047 }
+  - { name: pose_28, x: -3.0, y: -1.0, yaw: -1.047 }
+  - { name: pose_29, x:  0.5, y:  0.5, yaw:  0.000 }

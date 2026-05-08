@@ -1,0 +1,301 @@
+<?xml version="1.0"?>
+<!--
+  Phase-6 (MASTER_PLAN section 12.1) shared TWIP body / wheels / IMU / LiDAR.
+
+  Geometry (locked by MASTER_PLAN section 12.1):
+      Body : 0.30 m x 0.10 m x 0.05 m, mass 1.5 kg, COM upper-half (z = +0.04)
+      Wheel: r = 0.05 m, w = 0.02 m, mass 0.2 kg
+      IMU  : on top of body just above the wheel axle
+      LiDAR: on a slim mast at the top of the body, z = 0.30 m above wheel axle
+
+  LiDAR is a 64 x 1024 ray sensor whose vertical FOV is FILLED IN AT LAUNCH
+  TIME from configs/data.yaml via the xacro args fov_up_deg / fov_down_deg.
+  This guarantees the deployment LiDAR matches the training projection
+  (MASTER_PLAN section 12.1, R-D4 mitigation in section 15).
+
+  This file is INCLUDED by twip.xacro and twip_stabilized.xacro — it does not
+  emit a robot tag itself.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="brob_twip_common">
+
+  <!-- =========================================================== -->
+  <!-- Args (over-ridden at launch time)                             -->
+  <!-- =========================================================== -->
+  <xacro:arg name="fov_up_deg"   default="16.0"/>
+  <xacro:arg name="fov_down_deg" default="-16.0"/>
+  <xacro:arg name="lidar_h"      default="64"/>
+  <xacro:arg name="lidar_w"      default="1024"/>
+  <xacro:arg name="lidar_min_range" default="0.1"/>
+  <xacro:arg name="lidar_max_range" default="50.0"/>
+  <xacro:arg name="lidar_update_rate" default="10.0"/>
+  <xacro:arg name="visualize_lidar" default="false"/>
+
+  <!-- =========================================================== -->
+  <!-- Constants                                                     -->
+  <!-- =========================================================== -->
+  <xacro:property name="PI" value="3.14159265358979"/>
+
+  <!-- Body -->
+  <xacro:property name="body_x"  value="0.30"/>
+  <xacro:property name="body_y"  value="0.10"/>
+  <xacro:property name="body_z"  value="0.05"/>
+  <xacro:property name="body_m"  value="1.5"/>
+  <!-- COM moved into the upper half so the unstable-equilibrium pendulum
+       behaviour is meaningful (PID has something to fight against).
+       0.04 m above the geometric centre = 80 % of half-height. -->
+  <xacro:property name="body_com_z" value="0.04"/>
+
+  <!-- Wheels -->
+  <xacro:property name="wheel_r"  value="0.05"/>
+  <xacro:property name="wheel_w"  value="0.02"/>
+  <xacro:property name="wheel_m"  value="0.20"/>
+  <!-- Track width: wheels just outside the body Y bounds. -->
+  <xacro:property name="track_y"  value="${body_y/2 + wheel_w/2 + 0.005}"/>
+
+  <!-- LiDAR mast -->
+  <xacro:property name="lidar_z"  value="0.30"/>
+  <xacro:property name="mast_r"   value="0.005"/>
+  <xacro:property name="mast_h"   value="${lidar_z - body_z/2}"/>
+  <xacro:property name="mast_m"   value="0.05"/>
+
+  <!-- =========================================================== -->
+  <!-- Inertia helpers (xacro macros)                                -->
+  <!-- =========================================================== -->
+  <xacro:macro name="box_inertial" params="m x y z cx:=0 cy:=0 cz:=0">
+    <inertial>
+      <origin xyz="${cx} ${cy} ${cz}" rpy="0 0 0"/>
+      <mass value="${m}"/>
+      <inertia
+        ixx="${(m/12.0)*(y*y + z*z)}" ixy="0" ixz="0"
+        iyy="${(m/12.0)*(x*x + z*z)}" iyz="0"
+        izz="${(m/12.0)*(x*x + y*y)}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="cyl_inertial_y" params="m r h">
+    <!-- cylinder along the Y axis (wheel axle) -->
+    <inertial>
+      <origin xyz="0 0 0" rpy="${PI/2} 0 0"/>
+      <mass value="${m}"/>
+      <inertia
+        ixx="${(m/12.0)*(3*r*r + h*h)}" ixy="0" ixz="0"
+        iyy="${0.5*m*r*r}"               iyz="0"
+        izz="${(m/12.0)*(3*r*r + h*h)}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="cyl_inertial_z" params="m r h">
+    <!-- cylinder along the Z axis (mast) -->
+    <inertial>
+      <origin xyz="0 0 ${h/2}" rpy="0 0 0"/>
+      <mass value="${m}"/>
+      <inertia
+        ixx="${(m/12.0)*(3*r*r + h*h)}" ixy="0" ixz="0"
+        iyy="${(m/12.0)*(3*r*r + h*h)}" iyz="0"
+        izz="${0.5*m*r*r}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- =========================================================== -->
+  <!-- base_link is at the wheel axle height                         -->
+  <!-- (all geometry built relative to this)                         -->
+  <!-- =========================================================== -->
+  <link name="base_link"/>
+
+  <link name="body">
+    <visual>
+      <origin xyz="0 0 ${wheel_r + body_z/2}" rpy="0 0 0"/>
+      <geometry><box size="${body_x} ${body_y} ${body_z}"/></geometry>
+      <material name="navy">
+        <color rgba="0.1 0.2 0.55 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${wheel_r + body_z/2}" rpy="0 0 0"/>
+      <geometry><box size="${body_x} ${body_y} ${body_z}"/></geometry>
+    </collision>
+    <xacro:box_inertial
+      m="${body_m}"
+      x="${body_x}" y="${body_y}" z="${body_z}"
+      cx="0" cy="0" cz="${wheel_r + body_z/2 + body_com_z}"/>
+  </link>
+  <joint name="body_to_base" type="fixed">
+    <parent link="base_link"/>
+    <child  link="body"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- =========================================================== -->
+  <!-- Wheels (continuous joints around Y axis)                      -->
+  <!-- =========================================================== -->
+  <xacro:macro name="wheel" params="prefix y_sign">
+    <link name="${prefix}_wheel">
+      <visual>
+        <origin xyz="0 0 0" rpy="${PI/2} 0 0"/>
+        <geometry><cylinder radius="${wheel_r}" length="${wheel_w}"/></geometry>
+        <material name="dark"><color rgba="0.05 0.05 0.05 1.0"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${PI/2} 0 0"/>
+        <geometry><cylinder radius="${wheel_r}" length="${wheel_w}"/></geometry>
+      </collision>
+      <xacro:cyl_inertial_y m="${wheel_m}" r="${wheel_r}" h="${wheel_w}"/>
+    </link>
+    <joint name="${prefix}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child  link="${prefix}_wheel"/>
+      <origin xyz="0 ${y_sign * track_y} ${wheel_r}" rpy="0 0 0"/>
+      <axis   xyz="0 1 0"/>
+      <dynamics damping="0.01" friction="0.01"/>
+      <limit effort="5.0" velocity="50.0"/>
+    </joint>
+  </xacro:macro>
+  <xacro:wheel prefix="left"  y_sign="1"/>
+  <xacro:wheel prefix="right" y_sign="-1"/>
+
+  <!-- =========================================================== -->
+  <!-- IMU just above the wheel axle on the body                     -->
+  <!-- =========================================================== -->
+  <link name="imu_link">
+    <visual>
+      <geometry><box size="0.02 0.02 0.005"/></geometry>
+      <material name="amber"><color rgba="0.9 0.7 0.1 1.0"/></material>
+    </visual>
+    <inertial>
+      <mass value="0.005"/>
+      <inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/>
+    </inertial>
+  </link>
+  <joint name="imu_joint" type="fixed">
+    <parent link="body"/>
+    <child  link="imu_link"/>
+    <origin xyz="0 0 ${wheel_r + body_z/2 + 0.005}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- =========================================================== -->
+  <!-- LiDAR mast + sensor link                                      -->
+  <!-- =========================================================== -->
+  <link name="lidar_mast">
+    <visual>
+      <origin xyz="0 0 ${mast_h/2}" rpy="0 0 0"/>
+      <geometry><cylinder radius="${mast_r}" length="${mast_h}"/></geometry>
+      <material name="silver"><color rgba="0.7 0.7 0.7 1.0"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${mast_h/2}" rpy="0 0 0"/>
+      <geometry><cylinder radius="${mast_r}" length="${mast_h}"/></geometry>
+    </collision>
+    <xacro:cyl_inertial_z m="${mast_m}" r="${mast_r}" h="${mast_h}"/>
+  </link>
+  <joint name="mast_joint" type="fixed">
+    <parent link="body"/>
+    <child  link="lidar_mast"/>
+    <origin xyz="0 0 ${wheel_r + body_z/2}" rpy="0 0 0"/>
+  </joint>
+
+  <link name="lidar_link">
+    <visual>
+      <geometry><cylinder radius="0.025" length="0.03"/></geometry>
+      <material name="lidar_blue"><color rgba="0.05 0.5 0.9 1.0"/></material>
+    </visual>
+    <inertial>
+      <mass value="0.05"/>
+      <inertia ixx="1e-5" ixy="0" ixz="0" iyy="1e-5" iyz="0" izz="1e-5"/>
+    </inertial>
+  </link>
+  <joint name="lidar_joint" type="fixed">
+    <parent link="lidar_mast"/>
+    <child  link="lidar_link"/>
+    <origin xyz="0 0 ${mast_h}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- =========================================================== -->
+  <!-- Gazebo material + colours                                     -->
+  <!-- =========================================================== -->
+  <gazebo reference="body">
+    <material>Gazebo/Blue</material>
+    <mu1>0.6</mu1><mu2>0.6</mu2>
+  </gazebo>
+  <gazebo reference="left_wheel">
+    <material>Gazebo/Black</material>
+    <mu1>1.0</mu1><mu2>1.0</mu2>
+    <kp>1e7</kp><kd>1.0</kd>
+  </gazebo>
+  <gazebo reference="right_wheel">
+    <material>Gazebo/Black</material>
+    <mu1>1.0</mu1><mu2>1.0</mu2>
+    <kp>1e7</kp><kd>1.0</kd>
+  </gazebo>
+  <gazebo reference="lidar_mast">
+    <material>Gazebo/Grey</material>
+  </gazebo>
+  <gazebo reference="lidar_link">
+    <material>Gazebo/SkyBlue</material>
+  </gazebo>
+
+  <!-- =========================================================== -->
+  <!-- IMU sensor plugin                                             -->
+  <!-- =========================================================== -->
+  <gazebo reference="imu_link">
+    <sensor name="imu" type="imu">
+      <always_on>true</always_on>
+      <update_rate>200.0</update_rate>
+      <visualize>false</visualize>
+      <topic>__default_topic__</topic>
+      <plugin name="imu_plugin" filename="libgazebo_ros_imu_sensor.so">
+        <ros>
+          <remapping>~/out:=imu</remapping>
+        </ros>
+        <output_type>sensor_msgs/Imu</output_type>
+        <frame_name>imu_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <!-- =========================================================== -->
+  <!-- LiDAR sensor plugin (output: PointCloud2 on /scan)            -->
+  <!-- 64 x 1024 grid, FOV from configs/data.yaml                    -->
+  <!-- =========================================================== -->
+  <gazebo reference="lidar_link">
+    <sensor name="lidar" type="ray">
+      <pose>0 0 0 0 0 0</pose>
+      <always_on>true</always_on>
+      <update_rate>$(arg lidar_update_rate)</update_rate>
+      <visualize>$(arg visualize_lidar)</visualize>
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>$(arg lidar_w)</samples>
+            <resolution>1</resolution>
+            <min_angle>-3.14159265358979</min_angle>
+            <max_angle> 3.14159265358979</max_angle>
+          </horizontal>
+          <vertical>
+            <samples>$(arg lidar_h)</samples>
+            <resolution>1</resolution>
+            <min_angle>${$(arg fov_down_deg) * PI / 180.0}</min_angle>
+            <max_angle>${$(arg fov_up_deg)   * PI / 180.0}</max_angle>
+          </vertical>
+        </scan>
+        <range>
+          <min>$(arg lidar_min_range)</min>
+          <max>$(arg lidar_max_range)</max>
+          <resolution>0.01</resolution>
+        </range>
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.005</stddev>
+        </noise>
+      </ray>
+      <plugin name="lidar_plugin" filename="libgazebo_ros_ray_sensor.so">
+        <ros>
+          <remapping>~/out:=scan</remapping>
+        </ros>
+        <output_type>sensor_msgs/PointCloud2</output_type>
+        <frame_name>lidar_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+</robot>

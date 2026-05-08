@@ -1,0 +1,91 @@
+# configs/policy.yaml -- Phase-5 policy training (MASTER_PLAN section 11).
+#
+# Three-policy comparison: real / synth / real+synth.  Common training spec
+# for all three so the only change between configs is the training data.
+# Read by scripts/08_train_policy.py and src/brob/train/train_policy.py.
+
+# ---------------------------------------------------------------------------
+# Architecture
+# ---------------------------------------------------------------------------
+# Headline: small_cnn (~2 M params); ablation: resnet18 (~11 M).
+# The small_cnn is the result-bearing config; resnet18 is run only for the
+# ablation table (Phase-8 paper section 5.6).
+arch: small_cnn               # 'small_cnn' | 'resnet18'
+dropout: 0.1
+in_ch: 1
+
+# ---------------------------------------------------------------------------
+# Optimisation
+# ---------------------------------------------------------------------------
+optimizer: adam
+lr: 0.001
+weight_decay: 0.0
+betas: [0.9, 0.999]
+batch_size: 32
+num_workers: 2
+amp: true                     # fp16 autocast -- matches Phase-3 GAN trainer
+grad_clip_norm: 5.0           # smooth-L1 is bounded but the recurrent batch
+                              # statistics with small datasets can spike.
+
+# ---------------------------------------------------------------------------
+# Schedule
+# ---------------------------------------------------------------------------
+epochs: 30
+val_fraction: 0.10            # held out from the train data of each config
+val_min_frames: 256           # at least this many val frames whichever config
+early_stopping_patience: 5    # epochs without val improvement before stop
+loss: smooth_l1               # 'smooth_l1' | 'mse'  -- §11.1 specifies smooth-L1
+smooth_l1_beta: 1.0           # transition between L1 and MSE regions
+
+# ---------------------------------------------------------------------------
+# Logging / IO
+# ---------------------------------------------------------------------------
+log_every: 50                 # batches
+ckpt_every_epoch: 1           # write best.pth + last.pth each epoch
+log_dir: runs/policy          # actual run dir is {log_dir}_{mode}_seed{N}
+
+# ---------------------------------------------------------------------------
+# Data wiring
+# ---------------------------------------------------------------------------
+manifest_csv: data/processed/manifest.csv
+synth_manifest_csv: data/synthetic/manifest.csv
+normalizer_path: data/processed/normalizer.json
+
+# ---------------------------------------------------------------------------
+# Modes
+# ---------------------------------------------------------------------------
+# 'real'            -> RangeImageDataset(split='gan_train')
+# 'synth'           -> RangeImageDataset(split='synth_train')
+# 'real_plus_synth' -> RangeImageDataset(split='real_plus_synth')
+modes:
+  - real
+  - synth
+  - real_plus_synth
+seeds: [0, 1, 2]              # 3 policies x 3 seeds = 9 total runs
+
+# ---------------------------------------------------------------------------
+# H1 fix (Phase-5 v2): only kicks in for `real_plus_synth` -- the other two
+# modes ignore both flags. Diagnosis: the v1 real_plus_synth val split was
+# 64 % synth, and synth is dramatically easier to fit (~0.04 vs ~0.10).
+# Early stopping picked checkpoints that were good at synth-fit but slightly
+# biased on real B_rare -- the headline H1 metric. Fix:
+#
+#   real_only_val: pick val frames ONLY from real (gan_train) source so
+#   early stopping & best.pth selection optimize for real-data fit.
+#
+#   synth_loss_weight: scale per-sample synth loss by this factor in the
+#   train loop, so the gradient is anchored to real data even though synth
+#   is numerically dominant in the pool. 0.5 makes the effective sample
+#   counts roughly balanced (5602 real, ~5000 effective synth).
+real_only_val: true
+synth_loss_weight: 0.5
+
+# ---------------------------------------------------------------------------
+# Reproducibility
+# ---------------------------------------------------------------------------
+# The dataset is z-scored on (vx, omega) ONLY for the encoder/decoder/critic
+# stack; the policy regresses *physical* (vx, omega) per MASTER_PLAN §11.1
+# so we override the dataset's `normalize_cond` flag at construction time.
+# That keeps a single normalizer.json on disk while letting each consumer
+# decide what space to operate in.
+seed_python: true             # seed random + numpy + torch (cpu+cuda) globally

@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>brob_control</name>
+  <version>0.1.0</version>
+  <description>
+    Phase-6 (MASTER_PLAN section 12.3) cascaded-PID balance controller for the
+    full-physics TWIP. Subscribes to /imu, /joint_states, /cmd_vel; publishes
+    /balance/wheel_torques (or /cmd_vel_balanced when running atop a velocity
+    interface). The controller class is a plain Python module — testable
+    without ROS — and the ROS wrapper is a thin rclpy node.
+  </description>
+  <maintainer email="alisherbagit17@gmail.com">Alisher</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_python</buildtool_depend>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

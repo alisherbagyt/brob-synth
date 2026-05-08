@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<!--
+  Phase-6 (MASTER_PLAN section 12.1) FULL-PHYSICS TWIP.
+
+  Two continuous wheel joints around the Y axis, body COM in the upper-half
+  so the robot is an inverted pendulum: it WILL fall over without the
+  cascaded-PID balance node from brob_control.
+
+  The full-physics TWIP exists for the diploma's stretch goal (full balance
+  learning); the result-bearing experiments use twip_stabilized.xacro.
+
+  Differential-drive plugin republishes /cmd_vel as wheel velocities and
+  publishes odometry on /odom + the TF tree odom -> base_link.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="brob_twip">
+
+  <!-- Relative include works both during testing (xacro <path> from anywhere)
+       and after colcon-install (the install step copies common.xacro alongside). -->
+  <xacro:include filename="common.xacro"/>
+
+  <!-- Differential-drive Gazebo plugin: vx via wheel rate diff, omega via wheel
+       rate sum.  We keep odometry at /odom and TF odom->base_link so the policy
+       node can publish /policy/cmd_vel into the same vx, omega convention. -->
+  <gazebo>
+    <plugin name="diff_drive" filename="libgazebo_ros_diff_drive.so">
+      <ros>
+        <namespace>/</namespace>
+      </ros>
+      <update_rate>50</update_rate>
+      <left_joint>left_wheel_joint</left_joint>
+      <right_joint>right_wheel_joint</right_joint>
+      <wheel_separation>${2 * track_y}</wheel_separation>
+      <wheel_diameter>${2 * wheel_r}</wheel_diameter>
+      <max_wheel_torque>5.0</max_wheel_torque>
+      <max_wheel_acceleration>5.0</max_wheel_acceleration>
+      <command_topic>cmd_vel</command_topic>
+      <publish_odom>true</publish_odom>
+      <publish_odom_tf>true</publish_odom_tf>
+      <publish_wheel_tf>false</publish_wheel_tf>
+      <odometry_topic>odom</odometry_topic>
+      <odometry_frame>odom</odometry_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+    </plugin>
+  </gazebo>
+
+  <!-- Joint state publisher (wheel positions for /joint_states). -->
+  <gazebo>
+    <plugin name="joint_state_publisher" filename="libgazebo_ros_joint_state_publisher.so">
+      <ros>
+        <namespace>/</namespace>
+        <remapping>~/out:=joint_states</remapping>
+      </ros>
+      <update_rate>50</update_rate>
+      <joint_name>left_wheel_joint</joint_name>
+      <joint_name>right_wheel_joint</joint_name>
+    </plugin>
+  </gazebo>
+
+</robot>
