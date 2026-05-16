@@ -14,6 +14,15 @@
   <world name="urban_arena">
 
     <!-- ====================================================== -->
+    <!-- gazebo_ros_state (world plugin — publishes /model_states -->
+    <!-- and /link_states; required for Phase-7 episode resets). -->
+    <!-- Note: libgazebo_ros_init and libgazebo_ros_factory are  -->
+    <!-- SYSTEM plugins loaded via -s flags in gzserver.launch.  -->
+    <!-- They cannot go here (wrong plugin type).                -->
+    <!-- ====================================================== -->
+    <plugin name="gazebo_ros_state" filename="libgazebo_ros_state.so"/>
+
+    <!-- ====================================================== -->
     <!-- Physics                                                  -->
     <!-- ====================================================== -->
     <physics type="ode">

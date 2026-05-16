@@ -64,3 +64,41 @@ episodes:
   - real_plus_synth
   episode_max_seconds: 60
   success_min_alive_seconds: 30
+# Phase-7 Tier-3 (Gazebo) parameters (MASTER_PLAN section 13).
+tier3:
+  episode_max_seconds: 60          # hard timeout per episode
+  success_min_alive_seconds: 30    # success = alive >= this AND no collision
+  control_rate_hz: 10.0            # supervisor tick rate
+  odom_topic: odom
+  scan_topic: scan
+  cmd_vel_topic: cmd_vel
+  imu_topic: imu                   # optional; used for pitch when robot=twip
+  # Collision detection by LiDAR proximity (MASTER_PLAN section 12 stabilized robot
+  # never tips, so we use the LiDAR-min-range heuristic instead of a contact sensor).
+  collision_min_range_m: 0.15
+  collision_min_consec_frames: 3   # debounce against transient near-readings
+  edge_case_vx_min: 1.5            # used by headline edge-case |omega| metric
+  # Per-episode obstacle randomization. Only the 6 cylinder posts are jittered
+  # (buildings + walls remain fixed so the arena topology is stable).
+  randomize:
+    enabled: true
+    target_model_prefix: post_     # gazebo model name prefix to perturb
+    n_targets: 6
+    max_xy_jitter_m: 0.6           # radius of uniform XY jitter around the
+                                   # post's default pose; keeps posts inside
+                                   # the open central region of the arena
+    max_yaw_jitter_rad: 3.14159
+    keep_clear_radius_m: 0.8       # don't drop a post within R of the spawn
+  # Subset of spawn poses (from spawn_poses.yaml) used as start-pose pool.
+  # Episode i picks index `pose_order[i % len(pose_order)]` per seed.
+  pose_order: null                 # null = use all 30 in declared order
+  # Launch defaults for the per-episode supervisor.
+  launch:
+    robot: twip_stabilized
+    arch: small_cnn
+    max_vx: 3.0
+    max_omega: 1.5
+  bootstrap_iters: 2000            # CIs for Phase-7 metrics
+  results_csv: results/tier3_episodes.csv
+  summary_csv: results/tier3_summary.csv
+  acceptance_json: results/phase7_acceptance.json

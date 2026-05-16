@@ -94,7 +94,9 @@ def _launch_setup(context, *args, **kwargs):
     spawn_y     = LaunchConfiguration("spawn_y").perform(context)
     spawn_yaw   = LaunchConfiguration("spawn_yaw").perform(context)
     use_balance = LaunchConfiguration("use_balance").perform(context).lower() in ("true", "1", "yes")
-    rate_hz     = LaunchConfiguration("policy_rate_hz").perform(context)
+    rate_hz        = LaunchConfiguration("policy_rate_hz").perform(context)
+    sim_lidar_h    = int(LaunchConfiguration("sim_lidar_h").perform(context))
+    sim_lidar_w    = int(LaunchConfiguration("sim_lidar_w").perform(context))
 
     if robot not in ("twip", "twip_stabilized"):
         raise RuntimeError(f"unknown robot variant {robot!r}; expected twip|twip_stabilized")
@@ -111,8 +113,8 @@ def _launch_setup(context, *args, **kwargs):
         urdf_xacro,
         f"fov_up_deg:={fov['fov_up_deg']}",
         f"fov_down_deg:={fov['fov_down_deg']}",
-        f"lidar_h:={fov['lidar_h']}",
-        f"lidar_w:={fov['lidar_w']}",
+        f"lidar_h:={sim_lidar_h}",
+        f"lidar_w:={sim_lidar_w}",
         f"lidar_min_range:={fov['lidar_min_range']}",
         f"lidar_max_range:={fov['lidar_max_range']}",
     ]
@@ -157,6 +159,7 @@ def _launch_setup(context, *args, **kwargs):
             "-entity", "brob_twip",
             "-x", str(spawn_x), "-y", str(spawn_y), "-Y", str(spawn_yaw),
             "-z", "0.001",
+            "-timeout", "120",
         ],
     )
 
@@ -217,5 +220,9 @@ def generate_launch_description():
         DeclareLaunchArgument("spawn_yaw",        default_value="0.0"),
         DeclareLaunchArgument("use_balance",      default_value="false",
                               description="If robot=twip, also start brob_control/balance_node"),
+        DeclareLaunchArgument("sim_lidar_h",     default_value="16",
+                              description="Vertical ray count for Gazebo sim (CPU casting; independent of policy projection H=64)"),
+        DeclareLaunchArgument("sim_lidar_w",     default_value="512",
+                              description="Horizontal ray count for Gazebo sim (CPU casting; independent of policy projection W=1024)"),
         OpaqueFunction(function=_launch_setup),
     ])

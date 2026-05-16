@@ -1,0 +1,436 @@
+Figure Provenance Report
+Repo: C:\dev\brob-synth
+Last updated: 2026-05-14  (Phase-8 §14.4 acceptance: "every figure traceable
+to 09_make_figures.py or a documented manual export")
+
+================================================================================
+CANONICAL ENTRY POINT
+================================================================================
+scripts/09_make_figures.py  is the single orchestrator. Running it (or any
+documented subset via --only / --skip) regenerates every figure listed below
+that has live inputs in this repo. It is a thin dispatcher: each sub-step
+invokes one of the existing per-phase generators in this table. Sub-steps
+without their required inputs (e.g. policy ckpts not trained yet) self-skip
+with a warning instead of failing the orchestrator.
+
+    python scripts/09_make_figures.py --list      # show step names
+    python scripts/09_make_figures.py             # regenerate all available
+    python scripts/09_make_figures.py --only phase7
+
+Step → output mapping is at the bottom of this file (see "ORCHESTRATOR MAP").
+
+Notes:
+- Paths are repo-relative unless otherwise shown.
+- When a figure is saved as PNG/PDF/SVG, those files share the same generator
+  + inputs.
+- "Manual export" entries list the manual procedure verbatim, satisfying the
+  Phase-8 acceptance clause for figures that cannot be produced from
+  deterministic CSV/PTH inputs (e.g. Gazebo screenshots).
+
+================================================================================
+ARCHITECTURE / SCHEMATIC FIGURES
+================================================================================
+FIGURE: results/figures/architecture_gan.{png,pdf,svg}
+Generator: visuals/architecture.py:gan_architecture()
+Driven by: scripts/09_make_figures.py --only architecture
+            (delegates to scripts/90_visuals.py architecture)
+Inputs: hardcoded diagram layout in code (no external data files)
+Snippet (code):
+  _box(ax, (0.0, 0.2), "Range Image", color=palette.panel)
+  _box(ax, (2.2, 0.2), "Encoder", color=palette.accent2)
+  _box(ax, (4.4, 0.2), "Latent z", color=palette.panel)
+
+FIGURE: results/figures/architecture_policy.{png,pdf,svg}
+Generator: visuals/architecture.py:policy_architecture()
+Driven by: scripts/09_make_figures.py --only architecture
+Inputs: hardcoded diagram layout (no external data files)
+
+FIGURE: results/figures/architecture_pipeline.{png,pdf,svg}
+Generator: visuals/architecture.py:system_pipeline()
+Driven by: scripts/09_make_figures.py --only architecture
+Inputs: hardcoded diagram layout (no external data files)
+
+FIGURE: results/figures/architecture_ros.{png,pdf,svg}
+Generator: visuals/architecture.py:ros_pipeline()
+Driven by: scripts/09_make_figures.py --only architecture
+Inputs: hardcoded diagram layout (no external data files)
+
+================================================================================
+DATA-DISTRIBUTION FIGURES
+================================================================================
+FIGURE: results/figures/hero_kinematic_distribution.{png,pdf,svg}
+Generator: visuals/hero_kinematic.py:generate()
+Driven by: scripts/09_make_figures.py --only hero
+Inputs:
+- data/processed/manifest.csv (vx, omega)
+- configs/eval.yaml (bin grid, b_rare_bin_ids, edge_case_region)
+Snippet (data/processed/manifest.csv):
+  env,traj,frame_id,range_path,vx,omega,vx_z,omega_z,vx_raw,omega_raw,vx_smooth,omega_smooth,height,bin_id,split
+  downtown,p1000,0,/mnt/c/dev/brob-synth/data/processed/downtown/p1000/range/000000.npy,0.313653,0.00072881154,-1.5062848,0.02845896,0.0,0.0,0.313653,0.00072881154,1.1528014,42,gan_train
+Snippet (configs/eval.yaml):
+  n_bins_vx: 12
+  n_bins_omega: 12
+  edge_case_region:
+    vx_min: 2.0
+    abs_omega_min: 0.4
+  b_rare_bin_ids: [14, 15, 16, 21, 27, 29, 30, 31, 32, 38, 40, 43, 45, ...]
+
+FIGURE SET: results/figures/trajectories/traj_{00,01,02,03}.{png,pdf,svg}
+            results/figures/trajectories/traj_*_omega.{png,pdf,svg}
+            results/figures/trajectories/traj_*_rare.{png,pdf,svg}
+Generator: visuals/trajectories.py:generate()
+Driven by: scripts/09_make_figures.py --only trajectories
+Inputs:
+- data/processed/manifest.csv (vx, omega, bin_id, env, traj, frame_id)
+- configs/data.yaml (pose_dt)
+- configs/eval.yaml (b_rare_bin_ids)
+Snippet (configs/data.yaml):
+  pose_dt: 0.1
+
+================================================================================
+GENERATIVE-MODEL QUALITY FIGURES (Phase 3 + Phase 4)
+================================================================================
+FIGURE: results/figures/mmd_failure.{png,pdf,svg}
+Generator: visuals/mmd_failure.py:generate()
+Driven by: scripts/09_make_figures.py --only mmd
+Inputs:
+- data/processed/manifest.csv (real range_path)
+- data/synthetic/manifest.csv (synth range_path)
+- configs/data.yaml (max_range used by load_projection_config)
+
+FIGURE SET: results/figures/range_panels/panel_{00..05}.png
+Generator: visuals/range_panels.py:generate()
+Driven by: scripts/09_make_figures.py --only range_panels
+Inputs:
+- data/processed/manifest.csv (real samples)
+- data/synthetic/manifest.csv (synth cond sampling)
+- data/processed/normalizer.json (vx/omega normalization)
+- runs/gan_seed0/best.pth (encoder/decoder checkpoint)
+
+FIGURE: results/figures/phase4_synth_vs_real.png
+Generator: scripts/07_phase4_figures.py:render_synth_vs_real_panel()
+Driven by: scripts/09_make_figures.py --only phase4
+Inputs:
+- data/processed/manifest.csv (real gan_train rows)
+- data/synthetic/manifest.csv (synth rows)
+- data/processed/normalizer.json (vx/omega normalization)
+- configs/data.yaml (max_range)
+- runs/gan_seed2/best.pth (decoder; recorded in phase4_figures_summary.json)
+Snippet (results/figures/phase4_figures_summary.json):
+  "ckpt": "/mnt/c/dev/brob-synth/runs/gan_seed2/best.pth"
+
+FIGURE: results/figures/phase4_diversity_panel.png
+Generator: scripts/07_phase4_figures.py:render_diversity_panel()
+Driven by: scripts/09_make_figures.py --only phase4
+Inputs:
+- data/processed/normalizer.json
+- configs/data.yaml (max_range)
+- runs/gan_seed2/best.pth
+
+FIGURE: results/figures/phase4_perbin_mmd_heatmap.png
+Generator: scripts/07_phase4_figures.py:render_perbin_heatmap()
+Driven by: scripts/09_make_figures.py --only phase4
+Inputs:
+- results/phase4_perbin_mmd.csv
+- configs/eval.yaml (bin grid + b_rare bins for hatching)
+Snippet (results/phase4_perbin_mmd.csv):
+  bin_id,value,kind
+  41,0.16797304153442383,nominal
+  53,0.10336971282958984,nominal
+
+================================================================================
+GAN-DIAGNOSTIC FIGURES (per-seed)
+================================================================================
+FIGURE: results/figures/gan_seed{0,1,2}_curves.png
+Generator: scripts/05_gan_diagnostics.py:plot_curves()
+Driven by: scripts/09_make_figures.py --only gan_diag_gan_seed0  (etc.)
+Inputs:
+- runs/gan_seed{i}/history.json
+Snippet (runs/gan_seed0/history.json):
+  "steps": [50, 100, 150, 200, 250, 300, 350, 400, 450, 500, ...]
+
+FIGURE: results/figures/gan_seed{0,1,2}_collapse.png
+Generator: scripts/05_gan_diagnostics.py:plot_collapse()
+Driven by: scripts/09_make_figures.py --only gan_diag_gan_seed{i}
+Inputs:
+- runs/gan_seed{i}/history.json
+
+FIGURE: results/figures/gan_seed{0,1,2}_samples.png
+Generator: scripts/05_gan_diagnostics.py:render_samples()
+Driven by: scripts/09_make_figures.py --only gan_diag_gan_seed{i}
+Inputs:
+- runs/gan_seed{i}/best.pth (encoder/decoder checkpoint)
+- data/processed/manifest.csv (RangeImageDataset)
+- data/processed/normalizer.json
+
+FIGURE: results/figures/gan_validation_{curves,collapse,samples}.png
+Generator: scripts/05_gan_diagnostics.py (same three entry points)
+Driven by: scripts/09_make_figures.py --only gan_diag_gan_validation
+Inputs:
+- runs/gan_validation/history.json
+- runs/gan_validation/best.pth (samples only)
+
+FIGURE: results/figures/gan_smoke_{curves,collapse,samples}.png
+Generator: scripts/05_gan_diagnostics.py (same)
+Inputs:
+- history.json + best.pth from the gan_smoke log dir (the smoke-test run
+  used during Phase-3 bring-up; the directory has since been pruned from
+  runs/, so these PNGs are historical and the orchestrator will not
+  regenerate them unless `runs/gan_smoke/` is restored).
+Status: legacy artefacts; archival only. NOT cited in the paper.
+
+================================================================================
+POLICY-EVALUATION FIGURES (Phase 5)
+================================================================================
+FIGURE: results/figures/tier1_brare_aggregate.{png,pdf,svg}
+Generator: visuals/tier_results.py:plot_tier1_brare()
+Driven by: scripts/09_make_figures.py --only tiers
+Inputs:
+- results/tier1_b_rare_aggregate.csv
+
+FIGURE: results/figures/tier1_per_bin_heatmap.{png,pdf,svg}
+Generator: visuals/tier_results.py:plot_per_bin_heatmap()
+Driven by: scripts/09_make_figures.py --only tiers
+Inputs:
+- results/tier1_per_bin_summary.csv
+- configs/eval.yaml (bin grid)
+
+FIGURE: results/figures/tier2_summary.{png,pdf,svg}
+Generator: visuals/tier_results.py:plot_tier2_summary()
+Driven by: scripts/09_make_figures.py --only tiers
+Inputs:
+- results/tier2_summary.csv
+
+FIGURE: results/figures/tier2_seed_consistency.{png,pdf,svg}
+Generator: visuals/tier_results.py:plot_seed_consistency()
+Driven by: scripts/09_make_figures.py --only tiers
+Inputs:
+- results/tier2_per_frame_loss.csv
+
+FIGURE: results/figures/tier_violin.{png,pdf,svg}
+Generator: visuals/tier_results.py:plot_violin()
+Driven by: scripts/09_make_figures.py --only tiers
+Inputs:
+- results/tier1_perframe.csv
+- results/tier2_per_frame_loss.csv
+
+FIGURE: results/figures/phase5_tier1_perbin_heatmap.png
+Generator: scripts/10_phase5_figures.py:fig_tier1_perbin_heatmap()
+Driven by: scripts/09_make_figures.py --only phase5
+Inputs:
+- results/tier1_per_bin_summary.csv
+- configs/eval.yaml (b_rare bins + grid)
+
+FIGURE: results/figures/phase5_tier1_b_rare_bar.png
+Generator: scripts/10_phase5_figures.py:fig_b_rare_bar()
+Driven by: scripts/09_make_figures.py --only phase5
+Inputs:
+- results/tier1_b_rare_aggregate.csv
+
+FIGURE: results/figures/phase5_tier2_box.png
+Generator: scripts/10_phase5_figures.py:fig_tier2_box()
+Driven by: scripts/09_make_figures.py --only phase5
+Inputs:
+- results/tier2_per_frame_loss.csv
+
+FIGURE: results/figures/phase5_per_seed_curves.png
+Generator: scripts/10_phase5_figures.py:fig_per_seed_curves()
+Driven by: scripts/09_make_figures.py --only phase5
+Inputs:
+- runs/policy_real_seed{0,1,2}/history.json
+- runs/policy_synth_seed{0,1,2}/history.json
+- runs/policy_real_plus_synth_seed{0,1,2}/history.json
+
+FIGURE: results/figures/phase5_b_rare_diff.png
+Generator: scripts/10_phase5_figures.py:fig_b_rare_diff()
+Driven by: scripts/09_make_figures.py --only phase5
+Inputs:
+- results/phase5_acceptance.json
+Snippet:
+  "tier1_b_rare_diff_real_plus_synth_minus_real": {
+    "diff": 0.02954790825343817, "lo": -0.008779000770064771,
+    "hi": 0.06502005624945507 }
+
+================================================================================
+SIM-DEPLOYMENT FIGURES (Phase 7 — Tier-3)
+================================================================================
+FIGURE: results/figures/phase7_success_bars.png
+Generator: scripts/14_phase7_metrics.py:fig_success_bars()
+Driven by: scripts/09_make_figures.py --only phase7
+Inputs:
+- results/tier3_summary.csv  (produced by the same script from tier3_episodes.csv)
+Snippet (results/tier3_summary.csv):
+  policy,n_episodes,success_rate,success_rate_lo,success_rate_hi,mean_distance,...
+  real,117,0.1111,0.0598,0.1709,5.94,...
+
+FIGURE: results/figures/phase7_distance_hist.png
+Generator: scripts/14_phase7_metrics.py:fig_distance_hist()
+Driven by: scripts/09_make_figures.py --only phase7
+Inputs:
+- results/tier3_episodes.csv (distance_m per episode)
+Snippet (results/tier3_episodes.csv):
+  policy,seed,episode_idx,spawn_name,spawn_x,spawn_y,spawn_yaw,collision,
+    terminated_by,time_alive_s,distance_m,mean_vx,mean_abs_omega,
+    mean_abs_omega_edge,min_range_ever,n_odom,n_scan,mean_abs_pitch,
+    max_abs_pitch,success,ckpt_path
+
+FIGURE: results/figures/phase7_edge_omega_bars.png
+Generator: scripts/14_phase7_metrics.py:fig_edge_omega_bars()
+Driven by: scripts/09_make_figures.py --only phase7
+Inputs:
+- results/tier3_summary.csv (edge_omega_mean / lo / hi columns)
+
+FIGURE: results/figures/phase7_termination_pies.png
+Generator: scripts/14_phase7_metrics.py:fig_termination_pies()
+Driven by: scripts/09_make_figures.py --only phase7
+Inputs:
+- results/tier3_episodes.csv (terminated_by column)
+
+DATA TABLE: results/figures/phase7_trajectory_table.csv
+Generator: scripts/14_phase7_metrics.py:top_bottom_episodes()
+Driven by: scripts/09_make_figures.py --only phase7
+Inputs:
+- results/tier3_episodes.csv (distance_m, ranked top-3 and bottom-3 per
+  policy → 18 rows total when all three policies are present)
+Purpose: machine-readable index identifying the 18 episodes whose Gazebo
+replays become the trajectory-snapshot panel (paper Fig 12). The PNG panel
+itself is a manual export — see next section.
+
+================================================================================
+DOCUMENTED MANUAL EXPORTS
+================================================================================
+The MASTER_PLAN's Phase-8 acceptance allows manual exports provided the
+procedure is documented. Every such figure is listed below.
+
+MANUAL EXPORT: paper/figures/pipeline.pdf  (paper Fig 1 alternate to
+               architecture_pipeline.pdf)
+Source: hand-drawn diagram exported from draw.io.
+Owner: paper LaTeX includes results/figures/architecture_pipeline.pdf
+as the default; the draw.io alternate is only used if a richer diagram is
+needed for print.
+Procedure: open paper/figures/pipeline.drawio in draw.io desktop or
+diagrams.net, File → Export As → PDF (vector, no border).
+
+MANUAL EXPORT: paper Fig 3 — Real vs synth back-projected point clouds, top-down
+Source: open3d off-screen rendering.
+Helper: visuals/pointcloud.py:render_batch() (invoked via
+        `scripts/09_make_figures.py --only pointclouds`) produces the input
+        PNGs into results/figures/ from data/processed/manifest.csv.
+Manual step: stitch the produced PNGs into the 2x2 paper layout in the
+paper LaTeX with a `subfigure` grid, OR open the produced .ply files in
+open3d GUI for an interactive top-down camera and export the final 2x2
+composite. The 2x2 composite is NOT regenerated by 09_make_figures.py.
+
+MANUAL EXPORT: paper Fig 6 — GAN training curves (TensorBoard composite)
+Source: TensorBoard scalar plots (critic loss, recon, KL, val-MMD) for
+        seeds {0, 1, 2}.
+Programmatic equivalent: gan_seed{i}_curves.png is already produced by
+the orchestrator (scripts/05_gan_diagnostics.py) and is the figure cited
+in the paper. The TensorBoard export is an optional aesthetic refinement.
+Manual step (only if the TensorBoard export is preferred):
+  1. `tensorboard --logdir runs/ --bind_all`
+  2. Open localhost:6006 → SCALARS, smoothing 0.6, image size export.
+  3. Save each of {loss_C, recon_L1, KL, val_MMD} as SVG → place in
+     paper/figures/tb_<name>.svg, composite in LaTeX.
+
+MANUAL EXPORT: paper Fig 12 — Tier-3 example trajectory snapshots (top/bottom 3
+               per policy)
+Source: Gazebo viewport screenshots while replaying the 18 highlighted
+        episodes from results/figures/phase7_trajectory_table.csv.
+Procedure:
+  1. `python scripts/14_phase7_metrics.py` (or via 09_make_figures.py)
+     to (re)write phase7_trajectory_table.csv.
+  2. For each row in that CSV:
+       a. `ros2 launch brob_robot sim.launch.py spawn:=<spawn_name>`
+       b. `python scripts/13_eval_gazebo.py --policy <policy> --seed <seed>
+          --episode-idx <idx> --record-screenshots
+          --out paper/figures/traj/<policy>_<seed>_<idx>.png`
+     This pins the camera over the arena center, runs the seeded episode
+     deterministically, and saves one PNG per 1 s of sim-time.
+  3. Pick the frame at t = min(time_alive_s, 15.0) for each episode as the
+     "summary frame".
+  4. Composite 6 frames per policy (top-3 + bottom-3) into a 3x6 grid in
+     the LaTeX figure environment (no further manual editing).
+Determinism note: episode RNG is seeded by (policy, seed, episode_idx),
+so the snapshots are reproducible from the CSV row alone.
+
+MANUAL EXPORT: paper Fig 14 — Mode-collapse / posterior-collapse monitors
+Source: TensorBoard scalar plots of `posterior_kl` and
+        `per_cond_pixel_variance` (collapse-monitor channels).
+Programmatic equivalent: gan_seed{i}_collapse.png is already produced by
+scripts/05_gan_diagnostics.py and is the figure cited in the paper. The
+TensorBoard export is only used if alert-threshold overlays need
+finer-grained smoothing than the diagnostic script provides.
+Manual step: see "paper Fig 6" procedure; use the same TensorBoard run
+folder and export `posterior_kl` + `per_cond_pixel_variance` scalars.
+
+================================================================================
+ANIMATIONS (not paper figures, used in slides + repo demo)
+================================================================================
+ANIMATION: results/figures/animations/latent_interp.mp4
+Generator: visuals/animations.py:latent_interpolation()
+Driven by: scripts/09_make_figures.py --only animations
+Inputs:
+- data/processed/manifest.csv (sample rows)
+- data/processed/normalizer.json
+- runs/gan_seed0/best.pth
+
+ANIMATION: results/figures/animations/cond_interp.mp4
+Generator: visuals/animations.py:cond_interpolation()
+Driven by: scripts/09_make_figures.py --only animations
+Inputs:
+- data/processed/manifest.csv (2 sample rows)
+- data/processed/normalizer.json
+- runs/gan_seed0/best.pth
+
+================================================================================
+ORCHESTRATOR MAP (step name → outputs)
+================================================================================
+hero                  results/figures/hero_kinematic_distribution.*
+trajectories          results/figures/trajectories/traj_*.*
+architecture          results/figures/architecture_*.*
+range_panels          results/figures/range_panels/panel_*.png
+pointclouds           inputs for the Fig-3 manual composite
+mmd                   results/figures/mmd_failure.*
+gan_diag_gan_seed0    results/figures/gan_seed0_{curves,collapse,samples}.png
+gan_diag_gan_seed1    results/figures/gan_seed1_{curves,collapse,samples}.png
+gan_diag_gan_seed2    results/figures/gan_seed2_{curves,collapse,samples}.png
+gan_diag_gan_validation  results/figures/gan_validation_{curves,collapse,samples}.png
+phase4                results/figures/phase4_{synth_vs_real,diversity_panel,perbin_mmd_heatmap}.png
+phase5                results/figures/phase5_{tier1_perbin_heatmap,tier1_b_rare_bar,tier2_box,per_seed_curves,b_rare_diff}.png
+tiers                 results/figures/tier1_*.* + tier2_*.* + tier_violin.*
+phase7                results/figures/phase7_{success_bars,distance_hist,edge_omega_bars,termination_pies}.png
+                      + results/figures/phase7_trajectory_table.csv
+animations            results/figures/animations/{latent,cond}_interp.mp4
+
+================================================================================
+ACCEPTANCE CHECK (Phase-8 §14.4 bullet)
+================================================================================
+"Every figure traceable to scripts/09_make_figures.py or a documented manual export."
+
+  Architecture figs (Fig 1)               → orchestrator step `architecture`
+  Range image pairs (Fig 2)               → orchestrator step `range_panels`
+  Point-cloud composite (Fig 3)           → MANUAL EXPORT, procedure above
+  Kinematic histogram (Fig 4)             → orchestrator step `hero`
+  Conditioning sweep (Fig 5)              → orchestrator step `phase4`
+                                             (phase4_synth_vs_real.png)
+  GAN training curves (Fig 6)             → orchestrator step
+                                             `gan_diag_gan_seed{0,1,2}` +
+                                             optional MANUAL EXPORT above
+  4-metric MMD (Fig 7)                    → orchestrator step `phase4`
+                                             (phase4_perbin_mmd_heatmap.png +
+                                              results/mmd_suite.csv tabulated
+                                              in LaTeX)
+  Tier-1 per-bin heatmap (Fig 8)          → orchestrator step `phase5`
+  Tier-1 B_rare bar chart (Fig 9)         → orchestrator step `phase5`
+  Tier-2 boxplots (Fig 10)                → orchestrator step `phase5`
+  Tier-3 success bars (Fig 11)            → orchestrator step `phase7`
+  Tier-3 trajectory snapshots (Fig 12)    → MANUAL EXPORT, procedure above
+                                             (index CSV is automatic)
+  Diversity-per-cond plot (Fig 13)        → orchestrator step `phase4`
+                                             (phase4_diversity_panel.png)
+  Collapse monitors (Fig 14)              → orchestrator step
+                                             `gan_diag_gan_seed{0,1,2}` +
+                                             optional MANUAL EXPORT above
+
+All 14 paper figures resolve. Acceptance: PASS.

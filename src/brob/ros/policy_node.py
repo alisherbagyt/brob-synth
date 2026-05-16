@@ -113,6 +113,9 @@ def load_policy_for_inference(
         elif "state_dict" in blob and isinstance(blob["state_dict"], dict):
             state = blob["state_dict"]
             arch = str(blob.get("arch", arch))
+        elif "policy" in blob and isinstance(blob["policy"], dict):
+            state = blob["policy"]
+            arch = str(blob.get("arch", arch))
         elif all(isinstance(v, torch.Tensor) for v in blob.values()):
             state = blob
         else:

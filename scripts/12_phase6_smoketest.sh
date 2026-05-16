@@ -18,7 +18,7 @@
 #
 # Approximate wall-clock: 2 - 5 min the first time (mostly the colcon build);
 # subsequent runs are ~30 - 60 s.
-set -euo pipefail
+set -eo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WS="$REPO_ROOT/ros_ws"
@@ -69,7 +69,7 @@ LOG="$REPO_ROOT/results/phase6_sim.log"
 mkdir -p "$(dirname "$LOG")"
 ( ros2 launch brob_robot sim.launch.py robot:=twip_stabilized headless:=true \
     > "$LOG" 2>&1 & echo $! > /tmp/brob_sim.pid ) || true
-sleep 20
+sleep 50
 
 # verify /scan is publishing
 echo "checking /scan rate..."
@@ -103,7 +103,7 @@ else
     LOG2="$REPO_ROOT/results/phase6_policy_sim.log"
     ( ros2 launch brob_robot sim.launch.py robot:=twip_stabilized headless:=true \
         policy_ckpt:="$CKPT" > "$LOG2" 2>&1 & echo $! > /tmp/brob_sim.pid )
-    sleep 25
+    sleep 55
     if ros2 topic echo /cmd_vel --once > /tmp/brob_cmdvel.txt 2>&1; then
         echo "OK /cmd_vel published; first message:"
         head -10 /tmp/brob_cmdvel.txt

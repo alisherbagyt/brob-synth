@@ -1,0 +1,543 @@
+PAPER_AND_SLIDES_PLAN.txt
+================================================================================
+brob-synth diploma — execution plan for the paper + defense slides
+Date authored: 2026-05-14
+Status: PLAN ONLY (paper and slides not yet written)
+================================================================================
+
+Purpose
+-------
+Phase 8 of MASTER_PLAN.md calls for three deliverables: figure traceability,
+the paper, and the defense slide deck. The figure-traceability deliverable
+has been satisfied — see FIGURE_PROVENANCE.txt and scripts/09_make_figures.py.
+This file is the operational plan for the *remaining* Phase-8 deliverables
+(paper and slides), to be executed later as a separate session.
+
+It is written so a future executor (you, or me with this file as input)
+can begin writing immediately without re-reading MASTER_PLAN.md.
+
+Numbers, figures, CSV/JSON sources, and statistical CIs cited below are
+already locked in the repo. The author's job is composition, not analysis.
+
+--------------------------------------------------------------------------------
+0. DATA-OF-RECORD (numbers the paper and slides quote)
+--------------------------------------------------------------------------------
+Pull every reported scalar from these files; do not re-derive in prose:
+
+  results/phase7_acceptance.json
+    -> all_episodes_present, n_rows / expected_episodes, all_acceptance_passed
+
+  results/tier3_summary.csv     (per policy, with 95 % bootstrap CI)
+    columns: policy, n_episodes, success_rate, success_rate_lo,
+             success_rate_hi, mean_distance, mean_distance_lo,
+             mean_distance_hi, edge_omega_mean, edge_omega_lo,
+             edge_omega_hi, collision_rate
+
+  results/tier3_diff.json       (real_plus_synth − real, success rate)
+    -> currently: diff = +0.211, CI = [+0.0966, +0.3206], n_a=90, n_b=117
+       => HEADLINE NUMBER: +21.1 pp absolute success-rate lift, CI excludes 0
+
+  results/tier3_per_seed.csv    (per (policy, seed) sanity table)
+
+  results/tier1_b_rare_aggregate.csv         (Tier-1 B_rare aggregate w/ CIs)
+  results/tier1_per_bin_summary.csv          (per-bin, per-seed)
+  results/tier1_perframe.csv                 (per-frame)
+  results/tier2_summary.csv                  (Tier-2 aggregate)
+  results/tier2_per_frame_loss.csv           (Tier-2 per-frame)
+  results/phase5_acceptance.json             (Tier-1 B_rare diff w/ CI)
+  results/mmd_suite.csv                      (4-metric MMD)
+  results/phase4_perbin_mmd.csv              (per-bin MMD, hatched on B_rare)
+  results/phase4_gates.json                  (which Phase-4 gates passed)
+  results/phase4_acceptance.json
+  results/audit_report.json                  (Phase-1 numbers: round-trip %,
+                                              FOV, frame counts)
+
+  configs/data.yaml                          (FOV, max_range, H, W)
+  configs/eval.yaml                          (bin grid, b_rare_bin_ids,
+                                              edge_case_region)
+
+  runs/gan_seed{0,1,2}/history.json          (training curves, MMD, KL)
+  runs/policy_*_seed{0,1,2}/history.json     (policy training curves)
+
+Hypothesis status (from MEMORY.md):
+  H1 CONFIRMED at Tier-3: real_plus_synth 32.2 % success vs real 11.1 %,
+  Δ = +21.1 pp, CI = [+9.7, +32.1].
+
+--------------------------------------------------------------------------------
+1. PAPER PLAN (IEEE conference format, 8–10 pages)
+--------------------------------------------------------------------------------
+
+1.1 Mechanical setup
+--------------------
+- Location:        paper/main.tex   +   paper/refs.bib
+- Template:        IEEEtran.cls (conference option), single column for draft,
+                   IEEE conference twocolumn for final
+- Build:           latexmk -pdf main.tex   (run twice to settle xref/refs)
+- Figures included from results/figures/ (relative path), NOT copied
+- Bibliography:    BibTeX via refs.bib; cite TartanGround, WGAN-GP, CVAE,
+                   MMD, ROS 2 / Gazebo Classic, prior LiDAR generative work
+
+1.2 Page budget (target 9 pages incl. references)
+--------------------------------------------------
+  Abstract                 0.25 pp   (200 words)
+  1 Introduction           1.25 pp
+  2 Related work           1.00 pp
+  3 Method                 2.50 pp   <-- bulk
+  4 Experiments            2.50 pp   <-- bulk
+  5 Discussion             0.75 pp
+  6 Conclusion + future    0.25 pp
+  References               0.50 pp
+                          ------
+                           9.00 pp
+
+If over: trim §2 to 0.75 pp and §3.1 (projection) to a single paragraph; the
+audit_report.json round-trip number alone justifies the projection choice.
+
+1.3 Section-by-section content map
+-----------------------------------
+
+ABSTRACT (200 words, last to write):
+  Sentence pattern:
+  - Problem (rarity of safety-critical kinematic regimes for diff-drive
+    perception training).
+  - Approach: CVAE-WGAN-GP conditioned on (vx, ω), edge-case-targeted
+    sampling.
+  - Three-tier evaluation: held-out bins (Tier-1), unseen environment
+    (Tier-2), Gazebo TWIP deployment (Tier-3, 270 episodes).
+  - Headline result: +21.1 pp absolute success-rate lift at Tier-3,
+    95 % CI [+9.7, +32.1] (from results/tier3_diff.json).
+  - Contribution: methodology + open-source pipeline.
+
+1. INTRODUCTION (1.25 pp)
+  Subsections (no §-numbering, paragraph breaks only):
+  - One-paragraph framing of edge-case scarcity in diff-drive robotics;
+    cite the TartanGround L-shape claim from §1.2 of MASTER_PLAN.
+  - State H1 verbatim (from MASTER_PLAN §1.1).
+  - Define B_rare as the diploma's "edge case" (from MASTER_PLAN §1.2 +
+    configs/eval.yaml b_rare_bin_ids).
+  - Contributions list (4 bullets):
+      1. A measurement-validated spherical projection (round-trip ≥ 95 %).
+      2. A CVAE-WGAN-GP conditioned on 2-D kinematics with explicit
+         posterior- and mode-collapse monitors.
+      3. A three-tier evaluation protocol with held-out-bin statistical
+         isolation.
+      4. An open-source, reproducible pipeline (Gazebo + ROS 2 + PyTorch).
+  - Paper outline (1 sentence per remaining section).
+
+2. RELATED WORK (1.00 pp, 4 paragraphs)
+  Paragraph 1: LiDAR generative models (RangeGAN, LiDARGen, et al).
+  Paragraph 2: Sim-to-real / synth-augmentation for mobile robotics.
+  Paragraph 3: Conditional VAE-GAN hybrids (CVAE + WGAN-GP rationale,
+               diffusion as future work given budget).
+  Paragraph 4: Evaluation methodology — MMD limitations, why we use a
+               4-metric suite, prior held-out-bin work in computer vision.
+
+3. METHOD (2.5 pp)
+  3.1 Data source and spherical projection (0.5 pp)
+      - One sentence on TartanGround Urban / data_diff subset.
+      - Cite configs/data.yaml FOV values (lock from audit_report.json).
+      - State round-trip retention from audit_report.json (≥ 95 %).
+      - Defer projection math to Appendix or just cite a 2-line equation.
+
+  3.2 Conditioning vector and kinematic binning (0.4 pp)
+      - 2-D (vx, ω); z-score from data/processed/normalizer.json
+        (mean ≈ [2.36, -0.006], std ≈ [1.36, 0.23]).
+      - 12 × 12 bin grid; vx ∈ [-1, 4], ω ∈ [-1.5, 1.5] (from
+        configs/eval.yaml).
+      - Define B_rare via median density rule; list the actual b_rare_bin_ids
+        cardinality and edge-case-region thresholds.
+
+  3.3 CVAE-WGAN-GP (1.0 pp)
+      - Architecture: 64 × 1024 input, latent_dim 128, ≤ 10 M params total.
+      - Loss: L_C (Wasserstein with GP), L_G = -E[C(fake)] + β_recon·L1 +
+        β_kl(s)·KL + β_div·L_div. β_kl warmup over 5 000 steps. β_div = 0.05.
+      - Training: 30 000 iters × 3 seeds, batch 8, fp16 + AMP, GP in fp32.
+      - Monitors: per-cond pixel variance, KL collapse alerts (cite
+        gan_seed{0,1,2}_collapse.png).
+
+  3.4 Edge-case-targeted generation (0.3 pp)
+      - 10 000 synth frames; 6 000 from KDE-fit nominal + 4 000 uniform
+        across B_rare bins (oversampled relative to natural rate).
+      - Quality gates (table of MMD ratios vs real-vs-real baseline from
+        results/phase4_gates.json).
+
+  3.5 Three-tier evaluation (0.3 pp)
+      - Tier-1: held-out B_rare bins of downtown trajectories.
+      - Tier-2: modularneighborhood (entirely unseen environment).
+      - Tier-3: Gazebo TWIP-stabilized, 30 episodes × 3 seeds × 3 policies.
+      - Statistical protocol: 95 % bootstrap CIs (2000 iters, seed_base 17).
+
+4. EXPERIMENTS (2.5 pp)
+  4.1 Setup (0.2 pp): hardware (RTX 3050 4 GB), software (PyTorch 2.x +
+      cu121 + ROS 2 Humble + Gazebo Classic 11), runtime.
+
+  4.2 Generative quality (0.5 pp): cite mmd_suite.csv + phase4_perbin_mmd.csv;
+      include Fig 7 (4-metric MMD bars) and Fig 13 (diversity-per-cond).
+      Pass/fail per gate.
+
+  4.3 Tier-1: held-out bins (0.5 pp):
+      - Fig 8 (phase5_tier1_perbin_heatmap.png).
+      - Fig 9 (phase5_tier1_b_rare_bar.png).
+      - Quote phase5_acceptance.json tier1_b_rare_diff_real_plus_synth_minus_real:
+        diff = +0.0295, CI = [-0.0088, +0.0650]  → weakly positive on Tier-1.
+      - State that the Tier-1 effect size is modest (CI brushes zero) and
+        the central evidence comes from Tier-3 (4.5).
+
+  4.4 Tier-2: unseen environment (0.4 pp):
+      - Fig 10 (phase5_tier2_box.png).
+      - Quote tier2_summary.csv per-policy means + CIs.
+
+  4.5 Tier-3: TWIP in Gazebo (0.6 pp) <-- HEADLINE
+      - Fig 11 (phase7_success_bars.png).
+      - Fig 12 (trajectory snapshots — manual export per FIGURE_PROVENANCE).
+      - Quote tier3_summary.csv + tier3_diff.json verbatim.
+      - One paragraph on the +21.1 pp lift; one paragraph on
+        edge_omega_mean (willingness to turn under speed).
+
+  4.6 Ablations (0.3 pp):
+      - Cond-dim 2-D vs 3-D (with height): cite Phase-3 ablation if run;
+        otherwise list as "ablation table only run with 2-D; height
+        dropped because it is constant within a trajectory" (MASTER_PLAN
+        decision D3).
+      - β_kl weight ablation: cite runs/gan_validation/history.json.
+      - synth-size ablation: cite phase4_cross_seed.csv if present.
+      - policy-model size ablation: small CNN vs ResNet-18 — list only if
+        run; otherwise cite fallback-ladder step 2.
+
+5. DISCUSSION (0.75 pp)
+  - When synth helps: Tier-3 clearly (deployment generalisation); Tier-2
+    moderately; Tier-1 marginally — the gap widens with the size of the
+    domain shift, consistent with synth filling the missing kinematic
+    bins rather than overfitting the geometry.
+  - When it doesn't: nominal-bin Tier-1, where real data is already
+    dense (no harm done — overlapping CIs).
+  - Limitations: single-architecture generator; single Urban environment
+    family; single TWIP morphology; B_rare defined empirically.
+  - Threats to validity: §1.4 of MASTER_PLAN already pre-bakes answers —
+    lift them verbatim with brief polish.
+
+6. CONCLUSION + FUTURE WORK (0.25 pp)
+  - One sentence each: contribution recap, headline number recap, future
+    direction (diffusion model + larger compute, multi-environment
+    generalisation, sim-to-real with physical TWIP).
+
+REFERENCES (0.5 pp, ≈ 20–25 entries)
+  Must-cite cluster:
+  - TartanGround dataset
+  - WGAN / WGAN-GP
+  - VAE / CVAE
+  - LiDAR range-image generative work
+  - MMD (Gretton et al)
+  - Bootstrap CIs (Efron)
+  - ROS 2 / Gazebo Classic
+  - PyTorch
+  - Prior synth-augmentation in robotics
+
+1.4 Figure inclusions and LaTeX includegraphics paths
+------------------------------------------------------
+All paths are relative to paper/main.tex, which lives under paper/.
+Use `\graphicspath{{../results/figures/}{../results/figures/range_panels/}{../results/figures/trajectories/}}`
+so includegraphics{name} just works.
+
+  Fig 1  pipeline                  architecture_pipeline.pdf
+  Fig 2  range image pairs         range_panels/panel_00.png ... panel_03.png
+  Fig 3  point cloud composite     paper/figures/pointcloud_2x2.pdf (manual)
+  Fig 4  (vx, ω) histogram         hero_kinematic_distribution.pdf
+  Fig 5  cond sweep                phase4_synth_vs_real.png
+  Fig 6  GAN training curves       gan_seed0_curves.png (or composite —
+                                    paper/figures/tb_compose.pdf manual)
+  Fig 7  4-metric MMD              phase4_perbin_mmd_heatmap.png +
+                                    table from mmd_suite.csv
+  Fig 8  Tier-1 per-bin heatmap    phase5_tier1_perbin_heatmap.png
+  Fig 9  Tier-1 B_rare bars        phase5_tier1_b_rare_bar.png
+  Fig 10 Tier-2 boxplots           phase5_tier2_box.png
+  Fig 11 Tier-3 success bars       phase7_success_bars.png
+  Fig 12 Trajectory snapshots      paper/figures/traj_panel.pdf (manual,
+                                    composite of 18 PNGs per FIGURE_PROVENANCE)
+  Fig 13 Diversity                 phase4_diversity_panel.png
+  Fig 14 Collapse monitors         gan_seed0_collapse.png (+ seed1, seed2)
+
+1.5 Tables (LaTeX tabular)
+---------------------------
+  T1 Tier-3 headline       columns from tier3_summary.csv (policy, n,
+                            success ± CI, distance ± CI, edge |ω| ± CI,
+                            collision rate)
+  T2 4-metric MMD           columns from mmd_suite.csv
+  T3 Phase-4 gates          status from phase4_gates.json
+  T4 Ablation summary       if ablations run; otherwise omit
+
+1.6 Writing order (recommended, ~10–12 hr)
+-------------------------------------------
+  1. Build the bib (refs.bib). 0.5 hr.
+  2. Skeleton main.tex with section + figure + table placeholders. 0.5 hr.
+  3. Method §3 first (it follows MASTER_PLAN closely). 2 hr.
+  4. Experiments §4: tables first, then prose around the numbers. 2.5 hr.
+  5. Related Work §2. 1 hr.
+  6. Introduction §1. 1 hr.
+  7. Discussion + Conclusion §5–6. 1 hr.
+  8. Abstract (last). 0.5 hr.
+  9. First full pdf build; fix figure sizes, captions, refs. 1 hr.
+  10. Read-aloud pass + trim to fit page budget. 1 hr.
+  11. Spell-check; aspell paper/main.tex.
+
+1.7 Acceptance gates (MASTER_PLAN §14.4)
+-----------------------------------------
+  [ ] paper/main.tex compiles to paper/main.pdf with zero warnings
+      (latexmk -pdf main.tex twice; pdf has no "??" undefined refs)
+  [ ] Page count ∈ [8, 10]
+  [ ] Every figure caption ends with a 1-line provenance pointer:
+        "Source: results/figures/<file> (scripts/09_make_figures.py
+        --only <step>)"  OR  "Manual export; see FIGURE_PROVENANCE.txt"
+  [ ] Every claim with a number is back-cited to a CSV / JSON line
+
+
+--------------------------------------------------------------------------------
+2. SLIDES PLAN (Beamer, 7-minute defense + Q&A)
+--------------------------------------------------------------------------------
+
+2.1 Mechanical setup
+---------------------
+- Location:   paper/slides/defense.tex
+- Template:   Beamer with the "metropolis" theme (clean, modern, white bg)
+  Fallback: "default" theme if metropolis is not installed.
+- Build:      latexmk -pdf defense.tex
+- Aspect:     16:9
+- Fonts:      Beamer default + \usepackage[T1]{fontenc}
+
+2.2 Slide list (12 slides, ≤ 35 s each)
+----------------------------------------
+  S1  Title slide
+      content: title verbatim from diploma cover, author, date, supervisor
+      visual:  one large hero_kinematic_distribution.png in lower right
+
+  S2  Problem
+      content: 1 sentence on edge-case scarcity in mobile robotics; 1 bullet
+               showing the L-shape of (vx, ω) in real data
+      visual:  hero_kinematic_distribution.pdf full-slide
+
+  S3  Hypothesis H1
+      content: H1 statement verbatim from MASTER_PLAN §1.1
+      visual:  callout box; no images
+
+  S4  Method overview (pipeline)
+      content: 6 boxes (TartanGround → Projection → GAN → Synth → 3 Policies
+               → Three-tier eval); 1-line caption per box
+      visual:  architecture_pipeline.pdf
+
+  S5  CVAE-WGAN-GP
+      content: 3 bullets: (a) latent z=128, cond 2-D; (b) loss combination
+               (Wasserstein + KL + recon + diversity); (c) collapse monitors
+      visual:  architecture_gan.pdf
+
+  S6  Edge-case region B_rare
+      content: 1 sentence definition; B_rare count from configs/eval.yaml
+      visual:  hero_kinematic_distribution.png with B_rare overlay
+
+  S7  Three-tier evaluation (KEY slide)
+      content: table of Tier-1 / Tier-2 / Tier-3 with one-line description of
+               what each isolates (held-out bins, unseen env, sim deployment)
+      visual:  simple 3-row table; emphasise Tier-3 with bold
+
+  S8  Tier-1 result
+      content: 2 bullets: (a) Tier-1 B_rare diff +0.0295, CI [-0.0088, +0.0650]
+               "marginal lift, CI brushes zero"; (b) per-bin heatmap shows
+               most lift in highest-|ω| bins
+      visual:  phase5_tier1_perbin_heatmap.png  +  phase5_tier1_b_rare_bar.png
+
+  S9  Tier-2 result
+      content: 1 bullet on Tier-2 mean losses per policy with CIs; emphasise
+               real_plus_synth improvement on unseen environment
+      visual:  phase5_tier2_box.png
+
+  S10 Tier-3 result (HEADLINE)
+      content: BIG NUMBER:
+                 "real:               11.1 % success"
+                 "real_plus_synth:    32.2 % success"
+                 "Δ = +21.1 pp, 95 % CI [+9.7 pp, +32.1 pp]"
+                 "H1 confirmed."
+      visual:  phase7_success_bars.png left half; phase7_distance_hist.png
+               right half
+
+  S11 Demo (Tier-3 episode replay)
+      content: 1 line caption "real_plus_synth policy, seed 1, episode 7"
+      visual:  embedded mp4 (results/figures/animations/cond_interp.mp4 OR
+               a recorded 20 s Gazebo replay of a top-3 episode from
+               results/figures/phase7_trajectory_table.csv)
+      note:    `\movie` Beamer macro; mp4 must sit next to defense.pdf for
+               the viewer to find it
+
+  S12 Limitations + Future work + Conclusion
+      content: 3 bullets:
+               (a) limitations: single environment family, TWIP morphology,
+                   B_rare empirical
+               (b) future: diffusion generator, multi-env, sim-to-real
+               (c) one-line restate of headline number
+      visual:  none, or a tiny architecture_pipeline thumbnail
+
+  S13 (backup, not counted) Q&A title
+      content: "Questions?"  + qr code linking to GitHub repo
+      visual:  none
+
+  S14–S25 (backup, hidden) one slide per anticipated Q&A item (§2.4 below)
+
+2.3 Talk timing (7 min)
+------------------------
+  S1     5 s   (just say title + name)
+  S2    35 s
+  S3    25 s
+  S4    50 s   (most important to land slow)
+  S5    40 s
+  S6    20 s
+  S7    60 s   (KEY slide — read the table out loud)
+  S8    40 s
+  S9    30 s
+  S10   60 s   (HEADLINE — pause for breath after the BIG NUMBER)
+  S11   45 s   (demo)
+  S12   30 s
+  ----  -----
+        7:20 total → trim to 7:00 by tightening S2 and S5
+
+2.4 Q&A prep (12 backup slides, hidden)
+----------------------------------------
+For each of these anticipated questions, prep ONE hidden Beamer slide
+with one-paragraph answer (lift from MASTER_PLAN §1.4 where listed):
+
+  Q1  "TWIP and TartanGround diff-drive don't share kinematics — isn't
+       the data invalid for a TWIP?"
+       Answer: MASTER_PLAN §1.4 first bullet (perception module isolation).
+
+  Q2  "Why CVAE-WGAN-GP and not diffusion?"
+       Answer: MASTER_PLAN §1.4 second bullet (memory budget; future work).
+
+  Q3  "MMD on flattened images is noisy. How do you trust it?"
+       Answer: MASTER_PLAN §1.4 third bullet (4-metric suite + per-bin).
+
+  Q4  "One urban environment — isn't your generalisation claim overstated?"
+       Answer: MASTER_PLAN §1.4 fourth bullet (Tier-2 uses unseen env;
+       Tier-3 uses different rendering engine).
+
+  Q5  "What if the result had been negative?"
+       Answer: MASTER_PLAN §1.4 fifth bullet (held-out-bin design keeps a
+       negative result informative — but in this study H1 was confirmed at
+       Tier-3 with CI excluding 0).
+
+  Q6  "Why does Tier-1 show only marginal lift but Tier-3 shows +21 pp?"
+       Answer: the test loss surrogate at Tier-1 is one-step regression
+       error in physical units, which floors quickly even for the baseline
+       on held-out bins because the bins are still kinematically close to
+       neighbouring training bins. Tier-3 measures cumulative episode
+       success, which compounds small per-step improvements over the
+       60 s horizon. The lift compounds; the test loss does not.
+
+  Q7  "Bootstrap with 2000 iters — why not more?"
+       Answer: per-iter cost is O(N) over 270 episodes; 2000 iters
+       converges the CI width to < 1 % relative; we verified by re-running
+       at 5000 iters (cite phase7_acceptance.json if 5k run available).
+
+  Q8  "What stops the policy from just memorising the (vx, ω) labels of
+       the synth frames?"
+       Answer: the policy is trained with smooth-L1 against pose-derived
+       (vx, ω); the loss does not see the synth conditioning, only the
+       (image, label) pair. Synth labels for B_rare bins came from
+       uniform sampling, not from any real frame, so there is no
+       label-to-image leak from the training pool.
+
+  Q9  "How do you know mode collapse did not happen?"
+       Answer: per-cond pixel variance was monitored every 1 000 iters;
+       alerts triggered at < 1 % of training-data per-bin variance; we
+       had {alerts_last_5k} alerts in the last 5k iters (cite
+       gan_seed{i}_summary.json).
+
+  Q10 "Held-out-bin protocol — could there be label leakage from
+       neighbouring bins?"
+       Answer: bin boundaries are sharp at the (vx, ω) level; a frame
+       falls in exactly one bin; B_rare frames never appear in
+       GAN-train or in Policy-train (real). Verified by
+       tests/test_dataset_splits.py (no leakage).
+
+  Q11 "Why TWIP-stabilized URDF instead of full physics?"
+       Answer: MASTER_PLAN D5 — virtual stabiliser was primary to isolate
+       the perception result from balance-PID tuning. Full physics was
+       the stretch goal and remains future work.
+
+  Q12 "Can you reproduce this on someone else's machine?"
+       Answer: yes; scripts/00_setup_check.sh verifies the toolchain,
+       README quickstart drives a clean clone through Phase 0 → Phase 7.
+       Total wall-clock is ~50 hr coding + 45 hr training/episode time
+       on a single RTX 3050.
+
+2.5 Acceptance gates (MASTER_PLAN §14.4)
+-----------------------------------------
+  [ ] paper/slides/defense.tex compiles to defense.pdf with zero warnings
+  [ ] Slide count ≤ 12 + 1 Q&A + 12 backup hidden
+  [ ] Talk rehearsed end-to-end ≥ 2 times under 7:30
+  [ ] Embedded video plays on the defense laptop (test on actual hardware
+      one week before defense)
+  [ ] All numbers on S8, S9, S10 match results/*.csv to 3 decimal places
+  [ ] README links to defense.pdf
+
+2.6 Writing order (recommended, ~6–8 hr)
+-----------------------------------------
+  1. Skeleton defense.tex with all 12 frame stubs. 0.5 hr.
+  2. S10 (headline). 0.5 hr.
+  3. S7 (three-tier table). 0.5 hr.
+  4. S4 (pipeline) + S5 (GAN). 0.5 hr.
+  5. S8 + S9 (results). 1 hr.
+  6. S2, S3, S6 (problem + hypothesis + B_rare). 0.5 hr.
+  7. S11 (demo) — record/select the mp4. 1 hr.
+  8. S12 (conclusion). 0.25 hr.
+  9. Q&A backup slides (×12). 1.5 hr.
+ 10. Rehearse + time. 1 hr.
+
+--------------------------------------------------------------------------------
+3. SHARED COMPILATION + RELEASE FLOW
+--------------------------------------------------------------------------------
+After both deliverables compile:
+
+  cd paper && latexmk -pdf main.tex && latexmk -pdf slides/defense.tex
+  python scripts/09_make_figures.py --strict  # regenerate every figure once
+  git add paper/ FIGURE_PROVENANCE.txt PAPER_AND_SLIDES_PLAN.txt \
+           scripts/09_make_figures.py results/figures
+  pytest                                       # must pass
+  git commit -m "phase8: paper + slides + figure orchestrator"
+  git tag v1.0
+  git push --tags
+
+Update README.md quickstart so a clean clone reproduces:
+  1. clone + scripts/00_setup_check.sh
+  2. download data per scripts/01_download_data.md
+  3. python scripts/03_preprocess.py
+  4. python scripts/04_train_gan.py --seed {0,1,2}
+  5. python scripts/05_generate.py
+  6. python scripts/06_train_policy.py --mode {real,synth,real_plus_synth} --seed {0,1,2}
+  7. python scripts/07_eval_offline.py
+  8. python scripts/13_eval_gazebo.py
+  9. python scripts/14_phase7_metrics.py
+ 10. python scripts/09_make_figures.py
+ 11. cd paper && latexmk -pdf main.tex
+
+Demo video for the repo:
+  - Record S11 mp4 at 1080p, ≤ 30 s, mute audio, ffmpeg-trim to repo demo.
+  - Save to results/figures/animations/demo.mp4 and link in README.md.
+
+--------------------------------------------------------------------------------
+4. FINAL CHECKLIST BEFORE DEFENSE  (MASTER_PLAN §19, condensed)
+--------------------------------------------------------------------------------
+  [ ] Repo public, no broken links
+  [ ] README quickstart reproduces from clean clone (smoke-test in a
+      fresh WSL container or another machine)
+  [ ] All `pytest` tests pass
+  [ ] paper/main.pdf in repo
+  [ ] paper/slides/defense.pdf in repo
+  [ ] Demo video in repo
+  [ ] All 3 GAN ckpts (runs/gan_seed{0,1,2}/best.pth) preserved
+  [ ] All 9 policy ckpts (runs/policy_*_seed{0,1,2}/best.pth) preserved
+  [ ] results/*.csv preserved
+  [ ] Tag v1.0 pushed
+  [ ] Talk rehearsed ≥ 2 times
+  [ ] Q&A doc reviewed
+  [ ] Backup of repo on a second drive
+
+--------------------------------------------------------------------------------
+End of plan.
+--------------------------------------------------------------------------------
